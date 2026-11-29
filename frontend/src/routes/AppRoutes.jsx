@@ -4,6 +4,7 @@ import Cadastro from '../pages/Cadastro';
 import DashboardCoordenador from '../pages/DashboardCoordenador';
 import DashboardProfessor from '../pages/DashboardProfessor';
 import DashboardAluno from '../pages/DashboardAluno';
+import AuditoriaCurriculos from '../pages/AuditoriaCurriculos';
 
 export default function AppRoutes() {
   return (
@@ -16,6 +17,9 @@ export default function AppRoutes() {
       <Route path="/coordenador/dashboard" element={<DashboardCoordenador />} />
       <Route path="/professor/dashboard" element={<DashboardProfessor />} />
       <Route path="/aluno/dashboard" element={<DashboardAluno />} />
+
+      {/* Auditoria de currículos (RH) — acesso direto */}
+      <Route path="/rh" element={<AuditoriaCurriculos />} />
 
       <Route path="*" element={<h1 className="p-8 text-2xl font-bold">404 - Página não encontrada</h1>} />
     </Routes>

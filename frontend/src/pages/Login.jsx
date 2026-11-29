@@ -145,6 +145,12 @@ export default function Login() {
             Cadastre-se
           </Link>
         </p>
+
+        <p className="mt-4 text-center text-xs text-slate-400 dark:text-slate-500">
+          <Link to="/rh" className="hover:text-slate-600 dark:hover:text-slate-300 hover:underline">
+            Auditoria de currículos (RH)
+          </Link>
+        </p>
       </div>
     </div>
   );

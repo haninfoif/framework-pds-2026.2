@@ -1,0 +1,50 @@
+{
+  "vagas": [
+    {
+      "id": "backend-senior",
+      "titulo": "Pessoa Desenvolvedora Backend Sênior",
+      "senioridade": "Sênior",
+      "requisitos_obrigatorios": [
+        "Experiência sólida com Python e FastAPI em produção",
+        "Modelagem de bancos relacionais (PostgreSQL) e migrações",
+        "Desenho de APIs REST e integração entre serviços",
+        "Testes automatizados e revisão de código"
+      ],
+      "diferenciais": [
+        "Experiência com filas e processamento assíncrono",
+        "Observabilidade (métricas, logs estruturados, tracing)",
+        "Vivência com Docker e pipelines de CI/CD"
+      ],
+      "valores_culturais": [
+        "Colaboração e feedback honesto",
+        "Autonomia com transparência sobre riscos",
+        "Aprendizado contínuo e mentoria de pessoas menos experientes",
+        "Foco em impacto para quem usa o produto"
+      ],
+      "descricao": "Buscamos uma pessoa para evoluir nossos serviços de backend, cuidando da qualidade das APIs, da confiabilidade em produção e da mentoria técnica do time. O dia a dia envolve desenho de soluções, revisão de código, instrumentação de serviços e colaboração próxima com produto e frontend."
+    },
+    {
+      "id": "frontend-pleno",
+      "titulo": "Pessoa Desenvolvedora Frontend Pleno",
+      "senioridade": "Pleno",
+      "requisitos_obrigatorios": [
+        "Experiência com React e JavaScript/TypeScript",
+        "Consumo de APIs REST e tratamento de estados de erro",
+        "CSS moderno e implementação de interfaces responsivas",
+        "Acessibilidade básica (semântica, contraste, navegação por teclado)"
+      ],
+      "diferenciais": [
+        "Tailwind CSS e design systems",
+        "Testes de componentes",
+        "Vivência com métricas de performance web"
+      ],
+      "valores_culturais": [
+        "Cuidado com quem usa o produto",
+        "Colaboração com design e backend",
+        "Clareza na comunicação de trade-offs",
+        "Responsabilidade sobre a qualidade entregue"
+      ],
+      "descricao": "A pessoa vai construir e manter interfaces do produto, colaborando com design e backend para entregar experiências acessíveis e rápidas. Esperamos autonomia para propor soluções, cuidado com detalhes de usabilidade e participação ativa nas revisões de código."
+    }
+  ]
+}
