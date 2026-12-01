@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # --- BANCO DE DADOS ---
+  # --- BANCO DE DADOS (apenas o SAEI usa) ---
   db:
     image: postgres:15-alpine
     container_name: saei_postgres
@@ -21,11 +21,12 @@ services:
       timeout: 5s
       retries: 5
 
-  # --- BACKEND (FASTAPI) ---
-  backend:
-    build: 
-      context: ./backend
-      dockerfile: Dockerfile
+  # --- SAEI: BACKEND (FASTAPI) ---
+  saei_backend:
+    # Contexto na raiz porque o núcleo vive em framework/, fora de saei/backend.
+    build:
+      context: .
+      dockerfile: saei/backend/Dockerfile
     container_name: saei_backend
     ports:
       - "8000:8000" # Acesse a API em http://localhost:8000
@@ -37,32 +38,63 @@ services:
       DATABASE_URL: postgresql://saei_user:saei_password@db:5432/saei_db
       SECRET_KEY: dcvEek8zldAUpcB3OT9h3nczSpB3nq35v7WMXtUSgOB
     volumes:
-      - ./backend:/app
+      - ./saei/backend:/app
     depends_on:
       db:
         condition: service_healthy
     networks:
       - saei_network
 
-  # --- FRONTEND (REACT + VITE) ---
-  frontend:
+  # --- SAEI: FRONTEND (REACT + VITE) ---
+  saei_frontend:
     build:
-      context: ./frontend
+      context: ./saei/frontend
       dockerfile: Dockerfile
     container_name: saei_frontend
     ports:
       - "5173:5173" # Acesse o React em http://localhost:5173
     volumes:
-      - ./frontend:/app
+      - ./saei/frontend:/app
       - /app/node_modules # Impede que a máquina hospedeira sobrescreva os binários do container
     depends_on:
-      - backend
+      - saei_backend
+    networks:
+      - saei_network
+
+  # --- RH: BACKEND (FASTAPI) ---
+  rh_backend:
+    # Mesmo contexto da raiz: o RH também consome framework/, nunca saei/.
+    build:
+      context: .
+      dockerfile: rh/backend/Dockerfile
+    container_name: rh_backend
+    ports:
+      - "8001:8000" # Acesse a API em http://localhost:8001
+    env_file:
+      - .env
+    volumes:
+      - ./rh/backend:/app
+    networks:
+      - saei_network
+
+  # --- RH: FRONTEND (REACT + VITE) ---
+  rh_frontend:
+    build:
+      context: ./rh/frontend
+      dockerfile: Dockerfile
+    container_name: rh_frontend
+    ports:
+      - "5174:5173" # Acesse a Auditoria de Currículos em http://localhost:5174
+    volumes:
+      - ./rh/frontend:/app
+      - /app/node_modules
+    depends_on:
+      - rh_backend
     networks:
       - saei_network
 
 volumes:
   postgres_data:
-  backend_uploads:
 
 networks:
   saei_network:

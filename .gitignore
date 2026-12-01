@@ -40,4 +40,4 @@ dist-ssr
 *.sw?
 **/__pycache__/
 *.py[cod]
-backend/uploads/
+saei/backend/uploads/

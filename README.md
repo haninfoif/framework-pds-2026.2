@@ -1,37 +1,43 @@
-# SAEI — Sistema de Apoio à Educação Inclusiva
+# Núcleo de análise + aplicações (SAEI e RH)
 
-Plataforma com FastAPI + PostgreSQL (backend) e React + Vite (frontend), orquestrada com Docker Compose. As funcionalidades de IA (resumo de documentos, tutor de estudos, adaptação de materiais e Termômetro de Acessibilidade DUA) usam a API da **Groq**.
+Monorepo com o núcleo genérico e duas aplicações que o instanciam de forma
+independente. Cada aplicação tem backend e frontend próprios; o núcleo não
+conhece nenhuma das duas.
 
-## Pré-requisitos
+```text
+/
+├── framework/          # Núcleo genérico puro: contrato, ciclo, portão, âncora, projeção
+├── saei/
+│   ├── backend/        # FastAPI + PostgreSQL (app/saei, rotas, models, services)
+│   └── frontend/       # React + Vite (login, cadastro, painéis)
+└── rh/
+    ├── backend/        # FastAPI sem banco (app/rh, rotas /rh, catálogo de vagas)
+    └── frontend/       # React + Vite (tela de auditoria de currículos)
+```
 
-- Docker e Docker Compose instalados.
+`framework/` é importado como pacote de topo (`import framework`) pelas duas
+aplicações; ele não importa `app`, `saei` nem `rh` — contrato, pontos fixos e o
+passo a passo de instanciação estão em [`framework/README.md`](framework/README.md).
 
-## Configurando as chaves da API da Groq
+| Aplicação | Frontend             | API                          | Swagger                        |
+| --------- | -------------------- | ---------------------------- | ------------------------------ |
+| SAEI      | http://localhost:5173 | http://localhost:8000        | http://localhost:8000/docs     |
+| RH        | http://localhost:5174 | http://localhost:8001        | http://localhost:8001/docs     |
 
-As chaves ficam no arquivo `.env` na raiz do projeto (ele é ignorado pelo Git, então não vai parar no repositório).
+## Chaves da API da Groq
 
-1. Copie o modelo e abra o arquivo para editar:
+As duas aplicações usam a mesma variável de ambiente. As chaves ficam no `.env`
+da raiz (ignorado pelo Git):
 
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+cp .env.example .env
+```
 
-2. **Gere as chaves** em [console.groq.com/keys](https://console.groq.com/keys):
-   - Crie uma conta ou faça login em [console.groq.com](https://console.groq.com/);
-   - No menu **API Keys**, clique em **Create API Key**;
-   - Dê um nome à chave (ex.: `saei-primaria`) e copie o valor (começa com `gsk_`). **A Groq mostra a chave só uma vez** — salve na hora.
+Preencha `GROQ_API_KEY` (primária) e, opcionalmente, `GROQ_API_KEY_B` (reserva:
+usada só quando a primária falha). Gere as chaves em
+[console.groq.com/keys](https://console.groq.com/keys).
 
-3. Preencha o `.env` com duas chaves (pode criar duas chaves distintas no console):
-
-   ```bash
-   GROQ_API_KEY=gsk_sua_chave_primaria
-   GROQ_API_KEY_B=gsk_sua_chave_reserva
-   ```
-
-   - `GROQ_API_KEY` é a **chave primária**, usada em todas as chamadas.
-   - `GROQ_API_KEY_B` é a **chave reserva ("plano B")**: se a primária falhar na hora da requisição (chave inválida, cota estourada, instabilidade), o backend tenta a reserva automaticamente. O usuário só vê erro se **as duas** falharem. Se a primária estiver saudável, a reserva não é tocada.
-
-## Executando o sistema
+## Executando com Docker
 
 Na raiz do projeto:
 
@@ -39,25 +45,43 @@ Na raiz do projeto:
 docker compose up -d --build
 ```
 
-Depois acesse:
+Sobem quatro serviços: `saei_backend`, `saei_frontend`, `rh_backend` e
+`rh_frontend`, mais o `db` (PostgreSQL, usado só pelo SAEI). O RH não tem banco
+nem migrações. Para parar: `docker compose down`.
 
-| Serviço  | URL                          |
-| -------- | ---------------------------- |
-| Frontend | http://localhost:5173        |
-| API      | http://localhost:8000        |
-| Swagger  | http://localhost:8000/docs   |
+## Executando sem Docker
 
-Para parar: `docker compose down`. Mudanças no `.env` exigem recriar o container do backend: `docker compose up -d` (sem `--build`, basta recriar).
+Cada backend sobe sozinho; `framework/` é encontrado a partir da raiz do
+repositório, sem instalação extra.
 
-## Núcleo de análise (framework)
+```bash
+# SAEI
+cd saei/backend
+uvicorn app.main:app --reload --port 8000
 
-As quatro análises de IA (resumo, tutor, adaptação e termômetro DUA) rodam sobre um núcleo extraído do SAEI: `backend/app/framework/` guarda o contrato e o ciclo, e `backend/app/saei/` é a instância do domínio. Rotas, payloads e respostas continuam os mesmos. Contrato, pontos fixos, slots e o passo a passo de instanciação estão em [`backend/app/framework/README.md`](backend/app/framework/README.md).
+# RH
+cd rh/backend
+uvicorn app.main:app --reload --port 8001
+```
+
+Frontends:
+
+```bash
+cd saei/frontend && npm install && npm run dev   # http://localhost:5173
+cd rh/frontend   && npm install && npm run dev   # http://localhost:5174
+```
 
 ## Testes
 
 ```bash
-cd backend
 python -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
+.venv/bin/pip install -r saei/backend/requirements-dev.txt
+.venv/bin/pip install -r rh/backend/requirements-dev.txt
+
+cd saei/backend && ../../.venv/bin/python -m pytest
+cd rh/backend   && ../../.venv/bin/python -m pytest
 ```
+
+Os testes do SAEI cobrem o núcleo (`framework/`) e o ciclo completo das análises
+pedagógicas; os do RH cobrem a auditoria de currículos pela API, com o provedor
+de IA e a busca externa substituídos (sem rede e sem chave).
