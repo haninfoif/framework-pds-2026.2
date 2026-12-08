@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core import auth
-from app.core.framework.contracts import NivelEnsinoPlugin
+from app.core.framework.providers import NivelEnsinoPlugin
 from app.db.database import get_db
 from app.plugins import obter_plugin_ativo
 
@@ -31,6 +31,7 @@ from app.core.utils.storage import ArquivoStorage
 from app.core.utils.pdf_extractor import PDFExtractor
 from app.services.documento_permissions import DocumentoPolicy
 from app.services.ia.ia_client import GroqClient
+from app.services.ia.ia_permissions import IAPolicy
 from app.services.ia.ia_service import IAService
 
 
@@ -45,13 +46,19 @@ def get_ia_client() -> GroqClient:
     return GroqClient()
 
 
-# Fábrica do serviço de IA (tutoria, adaptação e acessibilidade a partir de texto).
+# Fábrica da política de acesso à IA (flags do nível de ensino).
+def get_ia_policy(plugin: NivelEnsinoPlugin = Depends(get_plugin)) -> IAPolicy:
+    return IAPolicy(flags=plugin.config.flags)
+
+
+# Fábrica do serviço de IA (resumo, tutoria, adaptação e acessibilidade).
 # Injetar aqui permite trocar a Groq por um fake via app.dependency_overrides.
 def get_ia_service(
     ia_client: GroqClient = Depends(get_ia_client),
     plugin: NivelEnsinoPlugin = Depends(get_plugin),
+    policy: IAPolicy = Depends(get_ia_policy),
 ) -> IAService:
-    return IAService(ia_client=ia_client, plugin=plugin)
+    return IAService(ia_client=ia_client, plugin=plugin, policy=policy)
 
 
 # Fábrica do serviço de usuário. O FastAPI chama get_db() para pegar a conexão com o banco, instancia o UsuarioRepository e o AlunoRepository com ela, e injeta os dois no UsuarioService. Quem pedir service = Depends(get_usuario_service) na rota já recebe o serviço pronto.
@@ -105,8 +112,6 @@ def get_matricula_service(
         disciplina_repo=DisciplinaRepository(db),
         aluno_repo=AlunoRepository(db),
         ownership_policy=plugin.preferencias_policy,
-        # [FROZEN] flag exposta pelo plugin: o aluno pode editar as próprias preferências?
-        flags=plugin.config.flags,
     )
 
 # Construtor do Service de Coordenador
@@ -122,21 +127,18 @@ def get_aluno_service(db: Session = Depends(get_db)) -> AlunoService:
     )
 
 # Construtor do Service de Documentos
-# FROZEN SPOT: o fluxo (upload, permissões, PDF, IA) é do framework; o plugin
-# entra apenas nos Hot Spots de prompt, rubrica e curadoria de busca.
+# FROZEN SPOT: o fluxo (upload, permissões, PDF e delegação à IA) é deste service;
+# os Hot Spots de prompt, rubrica e curadoria ficam no IAService, único consumidor
+# do cliente de IA em toda a aplicação.
 def get_documento_service(
     db: Session = Depends(get_db),
-    plugin: NivelEnsinoPlugin = Depends(get_plugin),
-    ia_client: GroqClient = Depends(get_ia_client),
     ia_service: IAService = Depends(get_ia_service),
 ) -> DocumentoService:
     return DocumentoService(
         policy=DocumentoPolicy(),
         pdf_extractor=PDFExtractor(),
-        ia_client=ia_client,
         ia_service=ia_service,
         storage=ArquivoStorage(),
         documento_repo=DocumentoRepository(db),
         matricula_repo=MatriculaRepository(db),
-        plugin=plugin,
     )

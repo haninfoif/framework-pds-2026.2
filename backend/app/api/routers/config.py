@@ -7,7 +7,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_plugin
-from app.core.framework.contracts import NivelEnsinoPlugin
+from app.core.framework.providers import NivelEnsinoPlugin
 
 router = APIRouter(prefix="/config", tags=["Configuração do Framework"])
 

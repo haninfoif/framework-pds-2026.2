@@ -1,39 +1,36 @@
-# Orquestra o ciclo de vida dos documentos: valida a matrícula, delega as regras de permissão
-# à DocumentoPolicy, delega o disco ao ArquivoStorage e delega as regras pedagógicas de cada
-# nível de ensino ao plugin ativo (Hot Spots injetados via dependencies.py).
+# Orquestra o ciclo de vida dos documentos: valida a matrícula, delega as regras de
+# permissão à DocumentoPolicy, o disco ao FileStorageProtocol, a extração de texto ao
+# PDFExtractorProtocol e TODA a lógica de IA ao IAService.
 #
 # FROZEN SPOT: o algoritmo de cada caso de uso (Template Method) mora aqui e nunca muda.
-# HOT SPOT: tudo que é vocabulário, prompt, rubrica ou curadoria vem do NivelEnsinoPlugin.
+# HOT SPOT: tudo que é vocabulário, prompt, rubrica ou curadoria vem do NivelEnsinoPlugin,
+# consumido exclusivamente pelo IAService.
 
 from pathlib import Path
 
 from fastapi import UploadFile
 
-from app.core.framework.contracts import NivelEnsinoPlugin
-from app.core.utils.search_helper import buscar_links_por_termos
+from app.core.exceptions import (
+    ConteudoInvalidoError,
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+)
 from app.models import Usuario, Documento, TipoDocumento
 from app.repositories.documento_repository import DocumentoRepository
 from app.repositories.matricula_repository import MatriculaRepository
 from app.schemas.documento_schemas import (
     MatriculaDocumentosResponse,
     DocumentoResponse,
-    ResumoIAResponse,
-    IAResumoInternal,
 )
-from app.core.exceptions import (
-    PermissaoNegadaError,
-    RecursoNaoEncontradoError
-)
-from app.core.utils.storage import ArquivoStorage
-from app.core.utils.pdf_extractor import PDFExtractor
-from app.services.ia.ia_client import GroqClient
-from app.services.ia.ia_service import IAService
-from app.services.documento_permissions import DocumentoPolicy
 from app.schemas.ia_schemas import (
-    TutorAlunoResponse,
-    IAAdaptacaoInternal,
     IAAcessibilidadeInternal,
+    IAAdaptacaoInternal,
+    ResumoIAResponse,
+    TutorAlunoResponse,
 )
+from app.services.documento_permissions import DocumentoPolicy
+from app.services.ia.ia_service import IAService
+from app.services.ports import FileStorageProtocol, PDFExtractorProtocol
 
 
 class DocumentoService:
@@ -42,22 +39,17 @@ class DocumentoService:
         documento_repo: DocumentoRepository,
         matricula_repo: MatriculaRepository,
         policy: DocumentoPolicy,
-        pdf_extractor: PDFExtractor,
-        ia_client: GroqClient,
+        pdf_extractor: PDFExtractorProtocol,
         ia_service: IAService,
-        storage: ArquivoStorage,
-        # --- HOT SPOTS: o nível de ensino plugado define prompt, rubrica e curadoria ---
-        plugin: NivelEnsinoPlugin,
+        storage: FileStorageProtocol,
     ):
         self.documento_repo = documento_repo
         self.matricula_repo = matricula_repo
         self.policy = policy
         self.pdf_extractor = pdf_extractor
-        self.ia_client = ia_client
-        # Fluxos de IA com texto livre (tutoria, adaptação, acessibilidade): um único lugar
+        # Único consumidor do cliente de IA em toda a aplicação
         self.ia_service = ia_service
         self.storage = storage
-        self.plugin = plugin
 
     # --- 1. UPLOAD DE DOCUMENTO ---
     # FROZEN SPOT: validação de vínculo, gravação em disco e persistência de metadados.
@@ -172,7 +164,7 @@ class DocumentoService:
         self.documento_repo.deletar(documento)
 
     # --- 5. RESUMO COM IA ---
-    # FROZEN SPOT: busca o documento, checa permissão, extrai o PDF e dispara a IA.
+    # FROZEN SPOT: busca o documento, checa permissão, extrai o PDF e delega ao IAService.
     def gerar_resumo(self, documento_id: int, usuario_logado: Usuario) -> ResumoIAResponse:
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
@@ -185,35 +177,15 @@ class DocumentoService:
         # Abre o arquivo PDF no disco e extrai todo o conteúdo de texto legível
         texto_cru = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
         if not texto_cru:
-            raise ValueError("O documento está vazio ou é ilegível.")
+            raise ConteudoInvalidoError("O documento está vazio ou é ilegível.")
 
-        # [HOT SPOT] Instruções de resumo do nível de ensino (laudo, plano de aula, atividade...)
-        prompt = self.plugin.resumo_strategy.construir_prompt(texto_cru, documento.tipo)
-
-        # [FROZEN] Executa na IA com failover automático de chaves e valida o JSON
-        dados_ia = self.ia_client.executar_estruturado(prompt, IAResumoInternal)
-
-        # Se a IA sugeriu termos de estudo, faz buscas reais
-        termos = dados_ia.termos_busca
-        links_reais = buscar_links_por_termos(termos) if termos else []
-
-        # Monta a resposta para o front-end
-        return ResumoIAResponse(
-            titulo_documento=dados_ia.titulo_documento,
-            resumo_geral=dados_ia.resumo_geral,
-            pontos_chave=dados_ia.pontos_chave,
-            proximos_passos_ou_recomendacoes=dados_ia.proximos_passos_ou_recomendacoes,
-            links_estudo=links_reais,
-            aviso_ia=dados_ia.aviso_ia
-        )
+        # [FROZEN] A IA é responsabilidade exclusiva do IAService (prompt do plugin + busca)
+        return self.ia_service.executar_resumo(texto_cru, documento.tipo)
 
     # --- 6. TUTOR DE ESTUDOS PERSONALIZADO (VISÃO DO ALUNO) ---
     # FROZEN SPOT: Template Method da tutoria. O passo a passo é sempre o mesmo;
-    # o plugin decide como o prompt é escrito e como os termos são refinados.
+    # o IAService aplica as travas e o plugin decide como o prompt é escrito.
     def gerar_tutoria_documento(self, documento_id: int, usuario_logado: Usuario) -> TutorAlunoResponse:
-        # FROZEN: a trava de acesso (exclusividade do aluno, exigência de laudo) é do
-        # IAService e vem das flags do plugin ativo — nada fica hardcoded aqui.
-
         # [FROZEN] Confere se o documento da atividade existe no banco
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
@@ -226,7 +198,7 @@ class DocumentoService:
         # [FROZEN] Extrai o texto bruto do PDF da atividade
         texto_atividade = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
         if not texto_atividade:
-            raise ValueError("O arquivo da atividade está vazio ou é ilegível.")
+            raise ConteudoInvalidoError("O arquivo da atividade está vazio ou é ilegível.")
 
         # [FROZEN] Preferências e laudos da matrícula (vazio = nenhum laudo anexado)
         matricula = documento.matricula
@@ -260,7 +232,7 @@ class DocumentoService:
         # Extrai o texto bruto do PDF do material pedagógico
         texto_material = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
         if not texto_material:
-            raise ValueError("O arquivo do material está vazio ou é ilegível.")
+            raise ConteudoInvalidoError("O arquivo do material está vazio ou é ilegível.")
 
         # Laudos médicos anexados na mesma matrícula dão contexto clínico à adaptação
         resumo_laudo = self._coletar_laudos_matricula(documento.matricula_id, vazio="")
@@ -295,7 +267,7 @@ class DocumentoService:
         # 3. Extrai o texto do PDF usando o extrator injetado na classe
         texto_extraido = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
         if not texto_extraido or len(texto_extraido.strip()) < 10:
-            raise ValueError("O arquivo do documento está vazio ou contém texto ilegível para análise.")
+            raise ConteudoInvalidoError("O arquivo do documento está vazio ou contém texto ilegível para análise.")
 
         # 4. [FROZEN] Delega ao IAService: permissão + [HOT SPOT] rubrica + chamada à IA
         return self.ia_service.executar_avaliacao_acessibilidade(

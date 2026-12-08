@@ -2,13 +2,14 @@
 #
 # Para lançar uma nova instância do framework (ex.: SAEI Educação Infantil),
 # basta criar a pasta do plugin, implementar os contratos de
-# app.core.framework.contracts e adicionar a entrada em PLUGINS_DISPONIVEIS.
+# app.core.framework.contracts (e as configs de app.core.framework.config) e
+# adicionar a entrada em PLUGINS_DISPONIVEIS.
 # Nenhum router, repositório ou service precisa ser alterado.
 
 from functools import lru_cache
 
 from app.core.config import settings
-from app.core.framework.contracts import NivelEnsinoPlugin
+from app.core.framework.providers import NivelEnsinoPlugin
 
 
 def _carregar_ensino_medio() -> NivelEnsinoPlugin:

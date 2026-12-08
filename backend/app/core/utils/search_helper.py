@@ -10,6 +10,8 @@ import logging
 
 from ddgs import DDGS
 
+from app.schemas.ia_schemas import LinkRecomendado
+
 logger = logging.getLogger(__name__)
 
 # Domínios descartados por padrão (enciclopédias longas pouco úteis para mediação)
@@ -21,12 +23,12 @@ def _buscar(
     termos: list[str],
     max_por_termo: int,
     dominio_bloqueado: str,
-) -> list[dict]:
+) -> list[LinkRecomendado]:
     """
     Consulta o DuckDuckGo para cada termo e devolve o primeiro resultado aceito,
-    no formato {titulo, url}. Um domínio bloqueado vazio desliga o filtro.
+    no formato LinkRecomendado (titulo, url). Domínio bloqueado vazio desliga o filtro.
     """
-    links_encontrados = []
+    links_encontrados: list[LinkRecomendado] = []
 
     # Se a IA não sugeriu termos de pesquisa, encerra na hora
     if not termos:
@@ -51,10 +53,9 @@ def _buscar(
                         continue
                     if dominio_bloqueado and dominio_bloqueado in url:
                         continue
-                    links_encontrados.append({
-                        "titulo": item.get("title", termo.strip()),
-                        "url": url,
-                    })
+                    links_encontrados.append(
+                        LinkRecomendado(titulo=item.get("title") or termo.strip(), url=url)
+                    )
                     break
                 else:
                     logger.warning(f"Nenhum resultado encontrado no DuckDuckGo para o termo: '{termo}'")
@@ -72,7 +73,7 @@ def buscar_links_por_termos(termos: list[str]) -> list[str]:
     Recebe os termos de busca sugeridos pela IA e devolve o primeiro link real
     encontrado para cada assunto.
     """
-    return [item["url"] for item in _buscar(termos, max_por_termo=1, dominio_bloqueado="")]
+    return [link.url for link in _buscar(termos, max_por_termo=1, dominio_bloqueado="")]
 
 
 # FROZEN SPOT: recebe os termos já refinados pelo plugin e devolve título + URL reais.
@@ -80,7 +81,7 @@ def buscar_links_detalhados(
     termos: list[str],
     max_por_termo: int = 2,
     dominio_bloqueado: str = DOMINIO_PADRAO_BLOQUEADO,
-) -> list[dict]:
+) -> list[LinkRecomendado]:
     """
     Recebe termos de busca (já refinados pelo Hot Spot SearchQueryRefinerStrategy),
     consulta o DuckDuckGo e devolve o primeiro resultado não bloqueado de cada termo.

@@ -14,11 +14,18 @@ class IATutorAlunoInternal(BaseModel):
     passo_a_passo_resolucao: List[str]
     termos_busca_duckduckgo: List[str]
 
+
+# Link real devolvido pelo motor de curadoria (search_helper) e enviado ao React
+class LinkRecomendado(BaseModel):
+    titulo: str
+    url: str
+
+
 # O que o FastAPI devolve para o React (após consultar o DuckDuckGo)
 class TutorAlunoResponse(BaseModel):
     explicacao_pedagogica: str
     passo_a_passo_resolucao: List[str]
-    links_recomendados: List[dict]
+    links_recomendados: List[LinkRecomendado]
 
 
 # Payload de Entrada do endpoint de Adaptação Inteligente de Materiais
@@ -36,6 +43,28 @@ class IAAdaptacaoInternal(BaseModel):
     mudancas_sugeridas: List[StrictStr]
     justificativa_inclusiva: str
     dicas_de_abordagem: List[StrictStr]
+
+
+# --- RESUMO DE DOCUMENTOS ---
+
+# É o modelo que valida o JSON bruto retornado pela LLM no resumo
+class IAResumoInternal(BaseModel):
+    titulo_documento: str
+    resumo_geral: str
+    pontos_chave: List[str]
+    proximos_passos_ou_recomendacoes: str
+    termos_busca: List[str] = []
+    aviso_ia: str
+
+
+# Resposta enviada para o usuário no front (após consultar o DuckDuckGo)
+class ResumoIAResponse(BaseModel):
+    titulo_documento: str
+    resumo_geral: str
+    pontos_chave: List[str]
+    proximos_passos_ou_recomendacoes: str
+    links_estudo: List[str] = []
+    aviso_ia: str
 
 
 # --- TERMÔMETRO DE ACESSIBILIDADE ---

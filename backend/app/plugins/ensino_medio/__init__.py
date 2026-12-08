@@ -2,18 +2,16 @@
 #
 # Cada classe abaixo é um Hot Spot: o framework só conhece os contratos de
 # app.core.framework.contracts e chama estes objetos nos pontos de extensão
-# dos services. Para criar outro nível de ensino, copie esta pasta e troque as
-# implementações, registrando-a em app/plugins/__init__.py.
+# dos services. As estruturas de configuração vêm de app.core.framework.config e
+# o agregador NivelEnsinoPlugin de app.core.framework.providers.
+#
+# Para criar outro nível de ensino, copie esta pasta, troque as implementações e
+# registre-a em app/plugins/__init__.py.
 
 from pathlib import Path
 
-from app.core.framework.contracts import (
-    FlagsNivel,
-    JSONDiretrizesProvider,
-    NivelEnsinoConfig,
-    NivelEnsinoPlugin,
-    Vocabulario,
-)
+from app.core.framework.config import FlagsNivel, NivelEnsinoConfig, Vocabulario
+from app.core.framework.providers import JSONDiretrizesProvider, NivelEnsinoPlugin
 from app.plugins.ensino_medio.policies import MedioPreferenciasPolicy
 from app.plugins.ensino_medio.prompts import (
     MedioAcessibilidadeRubrica,

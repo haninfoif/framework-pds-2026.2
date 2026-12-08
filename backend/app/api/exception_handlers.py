@@ -9,7 +9,8 @@ from app.core.exceptions import (
     CredenciaisInvalidasError, UsuarioNaoEncontradoError,
     PermissaoNegadaError, VinculoJaExistenteError,
     RecursoNaoEncontradoError, CodigoDisciplinaJaExisteError,
-    TurmaNaoEncontradaError, DisciplinaNaoEncontradaError
+    TurmaNaoEncontradaError, DisciplinaNaoEncontradaError,
+    ConteudoInvalidoError, ServicoIAIndisponivelError
 )
 
 # Função que acopla todos os interceptadores de erro dentro da aplicação FastAPI.
@@ -22,6 +23,7 @@ def registrar_handlers_de_excecao(app: FastAPI):
     @app.exception_handler(MultiplasContasError)
     @app.exception_handler(VinculoJaExistenteError)
     @app.exception_handler(CodigoDisciplinaJaExisteError)
+    @app.exception_handler(ConteudoInvalidoError)
     async def bad_request_handler(request: Request, exc: Exception):
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -58,3 +60,29 @@ def registrar_handlers_de_excecao(app: FastAPI):
                 content={"detail": str(exc)},
                 headers={"WWW-Authenticate": "Bearer"},
             )
+
+    # Erro 502 (Bad Gateway): serviço externo de IA indisponível
+    @app.exception_handler(ServicoIAIndisponivelError)
+    async def bad_gateway_handler(request: Request, exc: ServicoIAIndisponivelError):
+        return JSONResponse(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            content={"detail": str(exc)},
+        )
+
+    # Redes de segurança: erros genéricos de conteúdo (400) e de infraestrutura
+    # externa (502) que ainda não têm exceção de domínio própria — ex.: o
+    # PDFExtractor lança ValueError quando o arquivo está corrompido. Assim os
+    # routers ficam declarativos, sem try/except repetido em cada endpoint.
+    @app.exception_handler(ValueError)
+    async def value_error_handler(request: Request, exc: ValueError):
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(RuntimeError)
+    async def runtime_error_handler(request: Request, exc: RuntimeError):
+        return JSONResponse(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            content={"detail": str(exc)},
+        )

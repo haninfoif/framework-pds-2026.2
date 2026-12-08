@@ -12,20 +12,22 @@ O núcleo do framework é **invariante** (Frozen Spots) e delega tudo o que é p
 
 | Componente | O que o framework garante |
 | ---------- | ------------------------- |
-| `services/documento_service.py` | Ciclo de vida do documento: validação do vínculo, gravação em disco, persistência de metadados, extração de texto, coleta de laudos e orquestração das chamadas de IA (Template Method). |
+| `services/documento_service.py` | Ciclo de vida do documento: validação do vínculo, gravação em disco, persistência de metadados, extração de texto e coleta de laudos (Template Method). Não conhece o cliente de IA: delega tudo ao `IAService`. |
 | `services/ia/ia_client.py` (`GroqClient`) | Conexão com a API, retry/**failover entre chave primária e reserva**, parse estrito do JSON via Pydantic (`model_validate_json`) e encapsulamento de erros em `RuntimeError`. |
-| `services/ia/ia_service.py` (`IAService`) | Fluxo único de tutoria, adaptação e Termômetro DUA: travas de acesso dirigidas pelas `FlagsNivel` do plugin + a sequência **[HOT SPOT] → [FROZEN] → [HOT SPOT] → [FROZEN]**. Routers e `DocumentoService` apenas delegam. |
+| `services/ia/ia_service.py` (`IAService`) | Fluxo único de **todas** as operações de IA (resumo, tutoria, adaptação e Termômetro DUA) — é o único consumidor do `GroqClient` na aplicação. Sequência **[POLICY] → [HOT SPOT] → [FROZEN] → [HOT SPOT] → [FROZEN]**. Routers e `DocumentoService` apenas delegam. |
+| `services/ia/ia_permissions.py` (`IAPolicy`) | Autorização dos recursos de IA (tutoria, adaptação, acessibilidade), construída a partir das `FlagsNivel`. Services orquestram; Policies decidem acesso. |
+| `services/ports.py` | Contratos estruturais (`Protocol`) do cliente de LLM, do extrator de PDF e do storage: os services dependem das portas, não das classes concretas (DIP). |
 | `core/utils/search_helper.py` | Curadoria externa: consulta ao DuckDuckGo para transformar termos sugeridos pela IA em links reais (evita alucinação de URLs). |
 | `services/documento_permissions.py` + `MatriculaService` | Controle de acesso baseado em relacionamento (aluno da matrícula, docente responsável, coordenação). |
 | `MatriculaService.criar_matricula` | Fluxo de vinculação tripartite: Aprendiz + Educador + Unidade Curricular. |
 
 ### Hot Spots (o que cada nível de ensino pluga)
 
-Todos os contratos estão em `backend/app/core/framework/contracts.py`:
+O pacote `backend/app/core/framework/` é dividido em `config.py` (estruturas do manifesto), `contracts.py` (apenas as interfaces `ABC` abaixo) e `providers.py` (`JSONDiretrizesProvider` e o agregador `NivelEnsinoPlugin`):
 
 | Hot Spot | Contrato | Papel |
 | -------- | -------- | ----- |
-| A | `NivelEnsinoConfig` | Vocabulário institucional, papéis e flags do nível (`/config/plugin` entrega o manifesto ao React). As flags `tutor_exclusivo_aluno`, `exige_laudo_para_tutoria` e `preferencias_editaveis_pelo_aluno` são aplicadas pelo backend (`IAService` e `MatriculaService`). |
+| A | `NivelEnsinoConfig` | Vocabulário institucional, papéis e flags do nível (`/config/plugin` entrega o manifesto ao React). `tutor_exclusivo_aluno` e `exige_laudo_para_tutoria` são aplicadas pelo `IAPolicy`/`IAService`; `preferencias_editaveis_pelo_aluno` é metadado de UI — a autorização de edição é sempre da `PreferenciasOwnershipPolicy`. |
 | B | `BaseTutorStrategy`, `BaseAdaptacaoStrategy`, `BaseResumoStrategy` | Engenharia de prompt e tom pedagógico (ludicidade x linguagem acadêmica). |
 | C | `AcessibilidadeRubricaStrategy` | Critérios e pesos do Termômetro DUA (0 a 100). |
 | D | `SearchQueryRefinerStrategy` | Modificadores de busca enviados ao DuckDuckGo. |
@@ -48,8 +50,8 @@ NivelEnsinoPlugin(
 
 ### Onde os dois se encontram
 
-- `services/documento_service.py`: o fluxo é fixo; nos pontos marcados `[HOT SPOT]` ele chama `plugin.tutor_strategy`, `plugin.adaptacao_strategy`, `plugin.resumo_strategy`, `plugin.acessibilidade_rubrica` e `plugin.search_refiner`.
-- `services/matricula_service.py`: `atualizar_preferencias_do_aluno` busca/valida/persiste (frozen) e delega a permissão a `plugin.preferencias_policy`.
+- `services/ia/ia_service.py`: o fluxo é fixo; nos pontos marcados `[HOT SPOT]` ele chama `plugin.tutor_strategy`, `plugin.adaptacao_strategy`, `plugin.resumo_strategy`, `plugin.acessibilidade_rubrica` e `plugin.search_refiner`. O `DocumentoService` só entrega o texto já extraído.
+- `services/matricula_service.py`: `atualizar_preferencias_do_aluno` busca/valida/persiste (frozen) e delega **toda** a permissão a `plugin.preferencias_policy` (fonte única de verdade).
 - `api/dependencies.py`: **Ponto de Configuração** — lê `SAEI_PLUGIN` e injeta o plugin nos services. Nenhum router, repositório ou core de service conhece a classe concreta do nível de ensino.
 
 ### Estrutura de pastas (backend)
@@ -57,11 +59,14 @@ NivelEnsinoPlugin(
 ```
 backend/app/
 ├── core/
-│   ├── framework/contracts.py     # contratos dos Hot Spots + NivelEnsinoPlugin
+│   ├── framework/
+│   │   ├── config.py              # Vocabulario, FlagsNivel, NivelEnsinoConfig (manifesto)
+│   │   ├── contracts.py           # interfaces ABC dos Hot Spots
+│   │   └── providers.py           # JSONDiretrizesProvider + NivelEnsinoPlugin
 │   └── utils/                     # pdf_extractor, search_helper, storage (Frozen)
 ├── db/ models/ repositories/ schemas/   # Frozen
-├── services/                      # Frozen Spots (Template Methods)
-│   └── ia/                        # GroqClient com failover + IAService (Frozen)
+├── services/                      # Frozen Spots (Template Methods) + ports.py (Protocols)
+│   └── ia/                        # GroqClient (failover), IAService e IAPolicy (Frozen)
 ├── api/
 │   ├── dependencies.py            # injeção do plugin (Ponto de Configuração)
 │   └── routers/config.py          # GET /config/plugin (manifesto para o React)
