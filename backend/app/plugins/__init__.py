@@ -1,10 +1,4 @@
 # Registro central de plugins (Hot Spots) do framework SAEI.
-#
-# Para lançar uma nova instância do framework (ex.: SAEI Educação Infantil),
-# basta criar a pasta do plugin, implementar os contratos de
-# app.core.framework.contracts (e as configs de app.core.framework.config) e
-# adicionar a entrada em PLUGINS_DISPONIVEIS.
-# Nenhum router, repositório ou service precisa ser alterado.
 
 from functools import lru_cache
 
@@ -18,11 +12,17 @@ def _carregar_ensino_medio() -> NivelEnsinoPlugin:
     return ENSINO_MEDIO_PLUGIN
 
 
+def _carregar_ensino_superior() -> NivelEnsinoPlugin:
+    from app.plugins.ensino_superior import ENSINO_SUPERIOR_PLUGIN
+
+    return ENSINO_SUPERIOR_PLUGIN
+
+
 # Nome do plugin (valor de SAEI_PLUGIN) -> fábrica da instância.
 PLUGINS_DISPONIVEIS = {
     "ENSINO_MEDIO": _carregar_ensino_medio,
     # "ENSINO_INFANTIL": _carregar_ensino_infantil,  # TODO: implementar o plugin
-    # "ENSINO_SUPERIOR": _carregar_ensino_superior,  # TODO: implementar o plugin
+    "ENSINO_SUPERIOR": _carregar_ensino_superior,
 }
 
 
