@@ -15,7 +15,9 @@ from app.core.framework.contracts import (
     BaseResumoStrategy,
     BaseTutorStrategy,
     DiretrizesProvider,
+    MaterialEstudoSearchStrategy,
     PreferenciasOwnershipPolicy,
+    QueryMaterialEstudo,
     SearchQueryRefinerStrategy,
 )
 from app.core.framework.providers import JSONDiretrizesProvider, NivelEnsinoPlugin
@@ -28,9 +30,11 @@ __all__ = [
     "DiretrizesProvider",
     "FlagsNivel",
     "JSONDiretrizesProvider",
+    "MaterialEstudoSearchStrategy",
     "NivelEnsinoConfig",
     "NivelEnsinoPlugin",
     "PreferenciasOwnershipPolicy",
+    "QueryMaterialEstudo",
     "SearchQueryRefinerStrategy",
     "Vocabulario",
 ]

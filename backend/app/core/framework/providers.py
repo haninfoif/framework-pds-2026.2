@@ -15,6 +15,7 @@ from app.core.framework.contracts import (
     BaseResumoStrategy,
     BaseTutorStrategy,
     DiretrizesProvider,
+    MaterialEstudoSearchStrategy,
     PreferenciasOwnershipPolicy,
     SearchQueryRefinerStrategy,
 )
@@ -56,5 +57,14 @@ class NivelEnsinoPlugin:
     adaptacao_strategy: BaseAdaptacaoStrategy
     acessibilidade_rubrica: AcessibilidadeRubricaStrategy
     search_refiner: SearchQueryRefinerStrategy
+    material_estudo_strategy: MaterialEstudoSearchStrategy
     preferencias_policy: PreferenciasOwnershipPolicy
     diretrizes: DiretrizesProvider = field(repr=False)
+
+    # FROZEN SPOT: falha cedo se o plugin esquecer o Hot Spot de material de estudo.
+    def __post_init__(self):
+        if not isinstance(self.material_estudo_strategy, MaterialEstudoSearchStrategy):
+            raise TypeError(
+                "O plugin precisa registrar uma MaterialEstudoSearchStrategy em "
+                "material_estudo_strategy."
+            )

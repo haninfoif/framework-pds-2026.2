@@ -19,7 +19,10 @@ from app.plugins.ensino_medio.prompts import (
     MedioResumoStrategy,
     MedioTutorStrategy,
 )
-from app.plugins.ensino_medio.search import MedioSearchRefiner
+from app.plugins.ensino_medio.search import (
+    MedioMaterialEstudoStrategy,
+    MedioSearchRefiner,
+)
 
 DIRETORIZES_JSON = Path(__file__).resolve().parent / "diretrizes.json"
 
@@ -66,6 +69,7 @@ ENSINO_MEDIO_PLUGIN = NivelEnsinoPlugin(
     adaptacao_strategy=MedioAdaptacaoStrategy(MEDIO_DIRETRIZES_PROVIDER),
     acessibilidade_rubrica=MedioAcessibilidadeRubrica(),
     search_refiner=MedioSearchRefiner(),
+    material_estudo_strategy=MedioMaterialEstudoStrategy(),
     preferencias_policy=MedioPreferenciasPolicy(),
     diretrizes=MEDIO_DIRETRIZES_PROVIDER,
 )

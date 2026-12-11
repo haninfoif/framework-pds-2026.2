@@ -30,6 +30,14 @@ class IAPolicy:
                 "Seu perfil não tem acesso ao Tutor de Estudos Personalizado."
             )
 
+    # FROZEN SPOT: a curadoria de material de estudo é um recurso do estudante.
+    @staticmethod
+    def exigir_acesso_material_estudo(usuario_logado: Usuario) -> None:
+        if usuario_logado.role != UserRole.ALUNO:
+            raise PermissaoNegadaError(
+                "A busca de material de estudo é um recurso exclusivo para estudantes."
+            )
+
     # FROZEN SPOT: a adaptação é um guia de mediação, sempre de quem ensina.
     @staticmethod
     def exigir_acesso_adaptacao(usuario_logado: Usuario) -> None:

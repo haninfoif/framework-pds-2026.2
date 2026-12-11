@@ -18,7 +18,10 @@ from app.plugins.ensino_superior.prompts import (
     SuperiorResumoStrategy,
     SuperiorTutorStrategy,
 )
-from app.plugins.ensino_superior.search import SuperiorSearchRefiner
+from app.plugins.ensino_superior.search import (
+    SuperiorMaterialEstudoStrategy,
+    SuperiorSearchRefiner,
+)
 
 DIRETORIZES_JSON = Path(__file__).resolve().parent / "diretrizes.json"
 
@@ -64,6 +67,7 @@ ENSINO_SUPERIOR_PLUGIN = NivelEnsinoPlugin(
     adaptacao_strategy=SuperiorAdaptacaoStrategy(SUPERIOR_DIRETRIZES_PROVIDER),
     acessibilidade_rubrica=SuperiorAcessibilidadeRubrica(),
     search_refiner=SuperiorSearchRefiner(),
+    material_estudo_strategy=SuperiorMaterialEstudoStrategy(),
     preferencias_policy=SuperiorPreferenciasPolicy(),
     diretrizes=SUPERIOR_DIRETRIZES_PROVIDER,
 )

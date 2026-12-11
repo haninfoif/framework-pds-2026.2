@@ -13,13 +13,21 @@
 
 from app.core.exceptions import ConteudoInvalidoError, ServicoIAIndisponivelError
 from app.core.framework.providers import NivelEnsinoPlugin
-from app.core.utils.search_helper import buscar_links_detalhados, buscar_links_por_termos
+from app.core.utils.search_helper import (
+    buscar_links_detalhados,
+    buscar_links_por_termos,
+    buscar_material_estudo,
+)
 from app.models import TipoDocumento, Usuario
 from app.schemas.ia_schemas import (
     IAAcessibilidadeInternal,
     IAAdaptacaoInternal,
+    IACuradoriaMaterialInternal,
+    IAMaterialEstudoInternal,
     IAResumoInternal,
     IATutorAlunoInternal,
+    MaterialEstudoItem,
+    MaterialEstudoResponse,
     ResumoIAResponse,
     TutorAlunoResponse,
 )
@@ -150,7 +158,121 @@ class IAService:
         # [FROZEN] Executa na IA com failover automático de chaves
         return self._executar_ia(prompt, IAAdaptacaoInternal)
 
-    # --- 4. TERMÔMETRO DE ACESSIBILIDADE DUA ---
+    # --- 4. MATERIAL DE ESTUDO POR ATIVIDADE (HOT SPOT F) ---
+    # FROZEN SPOT: política -> [HOT SPOT] extração -> [HOT SPOT] especificação ->
+    # [FROZEN] busca real + fallback -> curadoria pedagógica.
+    def executar_material_estudo(
+        self,
+        texto_atividade: str,
+        usuario_logado: Usuario,
+        contexto_acessibilidade: str = "",
+        preferencias: str | None = None,
+    ) -> MaterialEstudoResponse:
+        # [POLICY] Recurso exclusivo do aluno
+        self.policy.exigir_acesso_material_estudo(usuario_logado)
+
+        strategy = self.plugin.material_estudo_strategy
+        prefs = self._normalizar_preferencias(preferencias)
+        contexto = self._texto_ou_padrao(
+            contexto_acessibilidade, "Nenhum laudo ou preferência registrada."
+        )
+
+        # [HOT SPOT] O nível de ensino escreve o prompt de extração de tópicos
+        prompt_extracao = strategy.get_prompt_extracao(texto_atividade, contexto)
+
+        # [FROZEN] Executa na IA com failover automático de chaves
+        topicos = self._executar_ia(prompt_extracao, IAMaterialEstudoInternal)
+
+        # [HOT SPOT] Regras determinísticas de obrigatórias/excluídas/reforço
+        spec = strategy.construir_especificacao_busca(
+            topicos_ia=topicos.model_dump(),
+            preferencias_aluno=prefs,
+        )
+
+        # [FROZEN] Monta a query, busca no DuckDuckGo e aplica o fallback
+        query_utilizada, links_reais = buscar_material_estudo(spec)
+
+        # [FROZEN] Pede à LLM uma orientação e um motivo por link real (sem URLs inventadas)
+        curadoria = self._executar_ia(
+            self._prompt_curadoria_material(texto_atividade, links_reais, contexto),
+            IACuradoriaMaterialInternal,
+        )
+
+        motivos = list(curadoria.motivos or [])
+        materiais = [
+            MaterialEstudoItem(
+                titulo=link.titulo,
+                url=link.url,
+                motivo=(
+                    motivos[indice].strip()
+                    if indice < len(motivos) and str(motivos[indice]).strip()
+                    else "Material complementar selecionado para esta atividade."
+                ),
+            )
+            for indice, link in enumerate(links_reais)
+        ]
+
+        return MaterialEstudoResponse(
+            query_utilizada=query_utilizada,
+            orientacao_estudo=curadoria.orientacao_estudo,
+            materiais=materiais,
+        )
+
+    # FROZEN SPOT: converte o texto livre das preferências em chaves que o plugin entende.
+    @staticmethod
+    def _normalizar_preferencias(preferencias: str | None) -> dict:
+        texto = (preferencias or "").lower()
+
+        def contem(*chaves: str) -> bool:
+            return any(chave in texto for chave in chaves)
+
+        return {
+            "texto": texto,
+            "tdah": contem("tdah", "déficit de atenção", "deficit de atencao"),
+            "tea": contem("tea", "autismo"),
+            "dislexia": contem("dislexia"),
+            "baixa_visao": contem("baixa visão", "baixa visao"),
+            "cegueira": contem("cegueira", "cego", "leitor de tela"),
+            "leitura_estruturada": contem("leitura estruturada", "estruturado", "tópicos", "topicos"),
+            "apoio_visual": contem("visual", "mapa mental", "vídeo", "video", "esquema"),
+        }
+
+    # FROZEN SPOT: prompt de curadoria; a LLM só justifica os links reais recebidos.
+    @staticmethod
+    def _prompt_curadoria_material(texto_atividade: str, links, contexto: str) -> str:
+        lista_links = "\n".join(
+            f"{indice + 1}. {link.titulo} - {link.url}"
+            for indice, link in enumerate(links)
+        )
+        if not lista_links:
+            lista_links = "(Nenhum link encontrado para esta busca.)"
+
+        return f"""
+Você é um mediador pedagógico que ajuda um estudante a se preparar para uma atividade.
+
+--- CONTEXTO DO ESTUDANTE:
+{contexto}
+
+--- ATIVIDADE:
+{texto_atividade}
+
+--- LINKS REAIS JÁ ENCONTRADOS NA WEB (NA ORDEM):
+{lista_links}
+
+--- CONTRATO DE RESPOSTA:
+Responda EXCLUSIVAMENTE em JSON válido, sem markdown:
+{{
+    "orientacao_estudo": "Uma orientação curta (2 a 4 frases) de como abordar a atividade: por onde começar e o que revisar.",
+    "motivos": ["Uma frase explicando por que o link 1 ajuda nesta atividade", "Uma frase para o link 2"]
+}}
+
+REGRAS:
+- Retorne um item em 'motivos' para cada link listado, na mesma ordem.
+- Se não houver links, retorne "motivos": [].
+- Não crie links novos e não invente URLs.
+"""
+
+    # --- 5. TERMÔMETRO DE ACESSIBILIDADE DUA ---
     # FROZEN SPOT: permissão, rubrica do plugin e chamada estruturada à IA.
     def executar_avaliacao_acessibilidade(
         self,

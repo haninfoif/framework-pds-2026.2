@@ -13,6 +13,7 @@
 # plugin, nos pontos exatos definidos pelos Template Methods dos services.
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
 
 from app.models import TipoDocumento
 
@@ -90,6 +91,43 @@ class PreferenciasOwnershipPolicy(ABC):
 
     @abstractmethod
     def pode_editar_preferencias(self, matricula, usuario) -> bool:
+        ...
+
+
+# --- HOT SPOT F: curadoria de material de estudo por atividade ---
+
+
+@dataclass(frozen=True)
+class QueryMaterialEstudo:
+    """Especificação determinística de uma busca de material de estudo.
+
+    O plugin preenche os campos; o núcleo (search_helper) converte a especificação
+    na query final do DuckDuckGo. Assim a intenção pedagógica (IA) fica separada
+    da construção da query.
+    """
+
+    termo_principal: str
+    palavras_obrigatorias: list[str] = field(default_factory=list)
+    palavras_excluidas: list[str] = field(default_factory=list)
+    palavras_reforco: list[str] = field(default_factory=list)
+    max_resultados: int = 5
+
+
+class MaterialEstudoSearchStrategy(ABC):
+    """HOT SPOT F: extração de tópicos e filtragem de busca por nível de ensino."""
+
+    @abstractmethod
+    def get_prompt_extracao(self, texto_atividade: str, contexto_acessibilidade: str) -> str:
+        """Retorna o prompt que instrui a LLM a extrair os conceitos-chave da atividade."""
+        ...
+
+    @abstractmethod
+    def construir_especificacao_busca(
+        self,
+        topicos_ia: dict,
+        preferencias_aluno: dict | None = None,
+    ) -> QueryMaterialEstudo:
+        """Aplica regras determinísticas de palavras obrigatórias, excluídas e reforço."""
         ...
 
 

@@ -4,6 +4,7 @@ import ModalResumoIA from './ModalResumoIA';
 import ModalTutorIA from './ModalTutorIA';
 import ModalAdaptarMaterial from './ModalAdaptarMaterial';
 import ModalAcessibilidade from './ModalAcessibilidade';
+import ModalMaterialEstudo from './ModalMaterialEstudo';
 
 export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUNO' }) {
   const [rect, setRect] = useState(null);
@@ -11,6 +12,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
   const [tutorAberto, setTutorAberto] = useState(false);
   const [adaptarAberto, setAdaptarAberto] = useState(false);
   const [acessibilidadeAberta, setAcessibilidadeAberta] = useState(false);
+  const [materialAberto, setMaterialAberto] = useState(false);
   const ancoraRef = useRef(null);
 
   // A adaptação de materiais é um recurso de mediação (guia para quem ensina): só professor e coordenador
@@ -21,6 +23,9 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
   // O Termômetro de Acessibilidade (DUA) também avalia material didático de quem ensina
   const podeAvaliarAcessibilidade = podeAdaptar;
 
+  // Curadoria de material de estudo: recurso exclusivo do aluno em atividades
+  const podeBuscarMaterial = perfil === 'ALUNO' && documento.tipo === 'ATIVIDADE';
+
   // Monta as ações disponíveis (se for ATIVIDADE, destaca o Tutor de Estudos)
   const acoes = [
     ...(documento.tipo === 'ATIVIDADE'
@@ -29,6 +34,15 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
             id: 'tutor',
             rotulo: '🎓 Estudar com o Tutor',
             descricao: 'Explicação passo a passo adaptada para você',
+          },
+        ]
+      : []),
+    ...(podeBuscarMaterial
+      ? [
+          {
+            id: 'material',
+            rotulo: '📚 Buscar Material de Estudo',
+            descricao: 'Links reais e como abordar esta atividade',
           },
         ]
       : []),
@@ -67,6 +81,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
     if (acao.id === 'tutor') setTutorAberto(true);
     if (acao.id === 'adaptar') setAdaptarAberto(true);
     if (acao.id === 'acessibilidade') setAcessibilidadeAberta(true);
+    if (acao.id === 'material') setMaterialAberto(true);
   };
 
   return (
@@ -106,6 +121,9 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       )}
       {acessibilidadeAberta && (
         <ModalAcessibilidade documento={documento} onFechar={() => setAcessibilidadeAberta(false)} />
+      )}
+      {materialAberto && (
+        <ModalMaterialEstudo documento={documento} onFechar={() => setMaterialAberto(false)} />
       )}
     </>
   );

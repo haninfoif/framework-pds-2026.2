@@ -8,7 +8,7 @@ from app.models import Usuario, TipoDocumento
 from app.api.dependencies import get_current_user, get_documento_service
 from app.services.documento_service import DocumentoService
 from app.schemas.documento_schemas import DocumentoResponse, MatriculaDocumentosResponse
-from app.schemas.ia_schemas import ResumoIAResponse
+from app.schemas.ia_schemas import MaterialEstudoResponse, ResumoIAResponse
 
 router = APIRouter(prefix="/documentos", tags=["Documentos e Anexos"])
 
@@ -94,6 +94,22 @@ def deletar_documento(
     current_user: Usuario = Depends(get_current_user)
 ):
     service.deletar_documento(documento_id, current_user)
+
+
+# Curadoria de material de estudo a partir de uma ATIVIDADE (visão do aluno).
+# Extrai os tópicos com a IA, monta a query do nível de ensino, busca links reais no
+# DuckDuckGo (com fallback) e devolve a orientação + motivo de cada material.
+@router.post(
+    "/{documento_id}/material-estudo",
+    response_model=MaterialEstudoResponse,
+    summary="Buscar material de estudo curado para uma atividade"
+)
+def gerar_material_estudo(
+    documento_id: int,
+    service: DocumentoService = Depends(get_documento_service),
+    usuario_logado: Usuario = Depends(get_current_user)
+):
+    return service.gerar_material_estudo(documento_id, usuario_logado)
 
 
 # Analisa o documento em anexo e gera um resumo estruturado utilizando Inteligência Artificial.

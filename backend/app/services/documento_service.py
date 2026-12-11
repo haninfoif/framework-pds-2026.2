@@ -25,6 +25,7 @@ from app.schemas.documento_schemas import (
 from app.schemas.ia_schemas import (
     IAAcessibilidadeInternal,
     IAAdaptacaoInternal,
+    MaterialEstudoResponse,
     ResumoIAResponse,
     TutorAlunoResponse,
 )
@@ -246,7 +247,46 @@ class DocumentoService:
             mensagem_laudo_ausente="Nenhum laudo médico anexado nesta matrícula.",
         )
 
-    # --- 8. TERMÔMETRO DE ACESSIBILIDADE DUA ---
+    # --- 8. MATERIAL DE ESTUDO POR ATIVIDADE (VISÃO DO ALUNO) ---
+    # FROZEN SPOT: valida o tipo do documento, o acesso à turma e extrai o texto;
+    # o plugin decide os termos e a IA monta a curadoria de links reais.
+    def gerar_material_estudo(
+        self, documento_id: int, usuario_logado: Usuario
+    ) -> MaterialEstudoResponse:
+        documento = self.documento_repo.buscar_por_id(documento_id)
+        if not documento:
+            raise RecursoNaoEncontradoError("Atividade não encontrada.")
+
+        # [FROZEN] A curadoria só faz sentido para atividades
+        if documento.tipo != TipoDocumento.ATIVIDADE:
+            raise ConteudoInvalidoError(
+                "A busca de material de estudo só está disponível para documentos do tipo ATIVIDADE."
+            )
+
+        # [FROZEN] Precisa pertencer à matrícula (aluno, professor ou coordenador)
+        if not self.policy.pode_acessar_resumo(documento, usuario_logado):
+            raise PermissaoNegadaError("Você não tem permissão para acessar esta atividade.")
+
+        texto_atividade = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_atividade:
+            raise ConteudoInvalidoError("O arquivo da atividade está vazio ou é ilegível.")
+
+        matricula = documento.matricula
+
+        # Contexto clínico da matrícula (vazio = nenhum laudo anexado)
+        contexto_acessibilidade = self._coletar_laudos_matricula(
+            matricula.id, vazio="Nenhum laudo médico anexado."
+        )
+
+        # [FROZEN] Delega ao IAService: trava do aluno + [HOT SPOT] prompt/queries do plugin
+        return self.ia_service.executar_material_estudo(
+            texto_atividade=texto_atividade,
+            usuario_logado=usuario_logado,
+            contexto_acessibilidade=contexto_acessibilidade,
+            preferencias=matricula.preferencias_do_aluno,
+        )
+
+    # --- 9. TERMÔMETRO DE ACESSIBILIDADE DUA ---
     # FROZEN SPOT: permissão, PDF e validação do JSON; o plugin define a régua (0-100).
     def gerar_avaliacao_acessibilidade_documento(self, documento_id: int, current_user: Usuario) -> IAAcessibilidadeInternal:
         """

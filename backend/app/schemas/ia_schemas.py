@@ -67,6 +67,34 @@ class ResumoIAResponse(BaseModel):
     aviso_ia: str
 
 
+# --- MATERIAL DE ESTUDO POR ATIVIDADE (HOT SPOT F) ---
+
+# Tópicos que a LLM extrai do enunciado da atividade
+class IAMaterialEstudoInternal(BaseModel):
+    termo_principal: str
+    conceitos_secundarios: List[str] = []
+    nivel_dificuldade: str = ""
+
+
+# Justificativa pedagógica por link real encontrado no DuckDuckGo
+class IACuradoriaMaterialInternal(BaseModel):
+    orientacao_estudo: str
+    motivos: List[str] = []
+
+
+class MaterialEstudoItem(BaseModel):
+    titulo: str
+    url: str
+    motivo: str
+
+
+# Resposta enviada ao front: query usada, orientação e cards de material
+class MaterialEstudoResponse(BaseModel):
+    query_utilizada: str
+    orientacao_estudo: str
+    materiais: List[MaterialEstudoItem] = []
+
+
 # --- TERMÔMETRO DE ACESSIBILIDADE ---
 
 # Payload de Entrada
