@@ -1,10 +1,16 @@
 # Centraliza a Injeção de Dependências do FastAPI. Ele fabrica os objetos de Service fornecendo os repositórios necessários e valida quem é o usuário portador do token JWT
+#
+# FROZEN SPOT: este é também o Ponto de Configuração do framework. É aqui que o
+# plugin ativo (lido de SAEI_PLUGIN) é injetado nos services — nenhum router,
+# service ou repositório conhece a classe concreta do nível de ensino.
 
 from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core import auth
+from app.core.framework.providers import NivelEnsinoPlugin
 from app.db.database import get_db
+from app.plugins import obter_plugin_ativo
 
 from app.repositories.usuario_repository import UsuarioRepository
 from app.services.usuario_service import UsuarioService
@@ -21,11 +27,38 @@ from app.repositories.coordenador_repository import CoordenadorRepository
 from app.services.aluno_service import AlunoService
 from app.services.coordenador_service import CoordenadorService
 from app.services.auth_service import AuthService
-from app.core.utils.arquivo_storage import ArquivoStorage
-from app.framework import NucleoAnalise
-from app.saei.composicao import montar_nucleo
-from app.services.analise_service import AnaliseService
+from app.core.utils.storage import ArquivoStorage
+from app.core.utils.pdf_extractor import PDFExtractor
 from app.services.documento_permissions import DocumentoPolicy
+from app.services.ia.ia_client import GroqClient
+from app.services.ia.ia_permissions import IAPolicy
+from app.services.ia.ia_service import IAService
+
+
+# --- Ponto de Configuração do framework ---
+# FROZEN SPOT: resolve o plugin definido em SAEI_PLUGIN e o disponibiliza aos services.
+def get_plugin() -> NivelEnsinoPlugin:
+    return obter_plugin_ativo()
+
+
+# Fábrica do cliente de IA (failover de chaves e parse JSON — invariante).
+def get_ia_client() -> GroqClient:
+    return GroqClient()
+
+
+# Fábrica da política de acesso à IA (flags do nível de ensino).
+def get_ia_policy(plugin: NivelEnsinoPlugin = Depends(get_plugin)) -> IAPolicy:
+    return IAPolicy(flags=plugin.config.flags)
+
+
+# Fábrica do serviço de IA (resumo, tutoria, adaptação e acessibilidade).
+# Injetar aqui permite trocar a Groq por um fake via app.dependency_overrides.
+def get_ia_service(
+    ia_client: GroqClient = Depends(get_ia_client),
+    plugin: NivelEnsinoPlugin = Depends(get_plugin),
+    policy: IAPolicy = Depends(get_ia_policy),
+) -> IAService:
+    return IAService(ia_client=ia_client, plugin=plugin, policy=policy)
 
 
 # Fábrica do serviço de usuário. O FastAPI chama get_db() para pegar a conexão com o banco, instancia o UsuarioRepository e o AlunoRepository com ela, e injeta os dois no UsuarioService. Quem pedir service = Depends(get_usuario_service) na rota já recebe o serviço pronto.
@@ -68,12 +101,17 @@ def get_disciplina_service(db: Session = Depends(get_db)) -> DisciplinaService:
     return DisciplinaService(DisciplinaRepository(db))
 
 # Construtor do Service de Matrícula
-def get_matricula_service(db: Session = Depends(get_db)) -> MatriculaService:
+# FROZEN SPOT: persistência do vínculo; o Hot Spot é a política de preferências do plugin.
+def get_matricula_service(
+    db: Session = Depends(get_db),
+    plugin: NivelEnsinoPlugin = Depends(get_plugin),
+) -> MatriculaService:
     return MatriculaService(
         matricula_repo=MatriculaRepository(db),
         professor_repo=ProfessorRepository(db),
         disciplina_repo=DisciplinaRepository(db),
-        aluno_repo=AlunoRepository(db)
+        aluno_repo=AlunoRepository(db),
+        ownership_policy=plugin.preferencias_policy,
     )
 
 # Construtor do Service de Coordenador
@@ -88,26 +126,19 @@ def get_aluno_service(db: Session = Depends(get_db)) -> AlunoService:
         aluno_repo=AlunoRepository(db)
     )
 
-# Construtor do núcleo de análise: única instância por requisição, já com a
-# sessão do banco usada pelo contexto e pelos repositórios.
-def get_nucleo(db: Session = Depends(get_db)) -> NucleoAnalise:
-    return montar_nucleo(db)
-
-# Construtor do Service de Documento (CRUD + análises delegadas ao núcleo)
+# Construtor do Service de Documentos
+# FROZEN SPOT: o fluxo (upload, permissões, PDF e delegação à IA) é deste service;
+# os Hot Spots de prompt, rubrica e curadoria ficam no IAService, único consumidor
+# do cliente de IA em toda a aplicação.
 def get_documento_service(
     db: Session = Depends(get_db),
-    nucleo: NucleoAnalise = Depends(get_nucleo)
+    ia_service: IAService = Depends(get_ia_service),
 ) -> DocumentoService:
     return DocumentoService(
         policy=DocumentoPolicy(),
+        pdf_extractor=PDFExtractor(),
+        ia_service=ia_service,
         storage=ArquivoStorage(),
         documento_repo=DocumentoRepository(db),
         matricula_repo=MatriculaRepository(db),
-        nucleo=nucleo
     )
-
-# Construtor do Service de análise de texto colado (sem documento persistido)
-def get_analise_service(
-    nucleo: NucleoAnalise = Depends(get_nucleo)
-) -> AnaliseService:
-    return AnaliseService(nucleo)

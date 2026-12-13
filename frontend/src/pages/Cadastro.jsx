@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import useTheme from '../hooks/useTheme';
 import ThemeToggle from '../components/ThemeToggle';
+import { usePlugin } from '../contexts/PluginContext';
 
 export default function Cadastro() {
   const navigate = useNavigate();
+  const { classes, vocabulario } = usePlugin();
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -89,8 +91,8 @@ export default function Cadastro() {
 
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-xl border border-slate-100 dark:border-slate-800 transition-colors duration-300">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-extrabold text-blue-900 dark:text-blue-400">SAEI</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Criar nova conta de usuário</p>
+          <h1 className={`text-3xl font-extrabold ${classes.logo}`}>SAEI</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Criar nova conta de usuário — {vocabulario.nivel}</p>
         </div>
 
         {erro && (
@@ -121,15 +123,15 @@ export default function Cadastro() {
               onChange={handleChange}
               className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-sm text-slate-800 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             >
-              <option value="ALUNO">Aluno</option>
-              <option value="PROFESSOR">Professor</option>
-              <option value="COORDENADOR">Coordenador Pedagógico</option>
+              <option value="ALUNO">{vocabulario.aluno}</option>
+              <option value="PROFESSOR">{vocabulario.professor}</option>
+              <option value="COORDENADOR">{vocabulario.coordenador}</option>
             </select>
           </div>
 
           {formData.role === 'ALUNO' && (
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Matrícula Escolar</label>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{vocabulario.vinculo} do {vocabulario.aluno}</label>
               <input
                 type="text"
                 name="matricula"
@@ -230,7 +232,7 @@ export default function Cadastro() {
 
         <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
           Já possui conta?{' '}
-          <Link to="/login" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+          <Link to="/login" className={`font-semibold hover:underline ${classes.acento}`}>
             Voltar ao Login
           </Link>
         </p>

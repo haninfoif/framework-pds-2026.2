@@ -1,4 +1,6 @@
 // Aba "Matrículas & Documentos": cadastro de matrícula + tabela de vínculos com ações.
+import { usePlugin } from '../../contexts/PluginContext';
+
 export default function TabMatriculas({
   matriculas,
   professores,
@@ -10,15 +12,16 @@ export default function TabMatriculas({
   onMudarProfessor,
   onDeletarMatricula,
 }) {
+  const { vocabulario, plural } = usePlugin();
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Matrículas e Vínculos Escolares</h2>
+      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{plural(vocabulario.vinculo)} e Vínculos</h2>
 
       <form onSubmit={onAddMatricula} className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow space-y-4 border border-slate-100 dark:border-slate-800">
-        <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">Nova Matrícula</h3>
+        <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">Novo {vocabulario.vinculo}</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Matrícula do Aluno</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">{vocabulario.vinculo} do {vocabulario.aluno}</label>
             <input
               type="text"
               placeholder="Ex: 20260101"
@@ -30,14 +33,14 @@ export default function TabMatriculas({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Professor Responsável</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">{vocabulario.professor} Responsável</label>
             <select
               value={novaMatricula.professor_email}
               onChange={(e) => setNovaMatricula({ ...novaMatricula, professor_email: e.target.value })}
               className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm w-full text-slate-800 dark:text-white focus:outline-blue-500"
               required
             >
-              <option value="">Selecione o professor</option>
+              <option value="">Selecione {vocabulario.professor}</option>
               {professores.map((p, idx) => (
                 <option key={idx} value={p.email}>
                   {p.nome} ({p.email})
@@ -47,14 +50,14 @@ export default function TabMatriculas({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Disciplina</label>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">{vocabulario.disciplina}</label>
             <select
               value={novaMatricula.disciplina_codigo}
               onChange={(e) => setNovaMatricula({ ...novaMatricula, disciplina_codigo: e.target.value })}
               className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm w-full text-slate-800 dark:text-white focus:outline-blue-500"
               required
             >
-              <option value="">Selecione a disciplina</option>
+              <option value="">Selecione {vocabulario.disciplina}</option>
               {disciplinas.map((d, idx) => (
                 <option key={idx} value={d.codigo}>
                   {d.codigo} — {d.nome}
@@ -68,7 +71,7 @@ export default function TabMatriculas({
           type="submit"
           className="bg-green-600 dark:bg-green-500 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition"
         >
-          Efetivar Matrícula no Banco
+          Efetivar {vocabulario.vinculo} no Banco
         </button>
       </form>
 
@@ -76,9 +79,9 @@ export default function TabMatriculas({
         <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b dark:border-slate-700">
             <tr>
-              <th className="p-4">Aluno</th>
-              <th className="p-4">Disciplina</th>
-              <th className="p-4">Professor Responsável</th>
+              <th className="p-4">{vocabulario.aluno}</th>
+              <th className="p-4">{vocabulario.disciplina}</th>
+              <th className="p-4">{vocabulario.professor} Responsável</th>
               <th className="p-4 text-center">Ações</th>
             </tr>
           </thead>
@@ -86,7 +89,7 @@ export default function TabMatriculas({
             {matriculas.length === 0 ? (
               <tr>
                 <td colSpan="4" className="p-6 text-center text-slate-400">
-                  Nenhuma matrícula registrada.
+                  Nenhum registro de {vocabulario.vinculo.toLowerCase()}.
                 </td>
               </tr>
             ) : (
@@ -94,7 +97,7 @@ export default function TabMatriculas({
                 <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                   <td className="p-4">
                     <p className="font-bold text-slate-800 dark:text-white">{m.aluno.nome}</p>
-                    <p className="text-xs text-slate-400 font-mono">Matrícula: {m.aluno.matricula}</p>
+                    <p className="text-xs text-slate-400 font-mono">{vocabulario.vinculo}: {m.aluno.matricula}</p>
                   </td>
                   <td className="p-4">
                     <span className="font-mono bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-xs px-2 py-0.5 rounded font-bold mr-2">
@@ -123,7 +126,7 @@ export default function TabMatriculas({
                       onClick={() => onMudarProfessor(m)}
                       className="text-blue-600 dark:text-blue-400 hover:underline text-xs font-semibold"
                     >
-                      Mudar Professor
+                      Mudar {vocabulario.professor}
                     </button>
                     <button
                       onClick={() => onDeletarMatricula(m.id)}

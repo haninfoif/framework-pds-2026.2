@@ -26,6 +26,14 @@ class PermissaoNegadaError(Exception):
 class RecursoNaoEncontradoError(Exception):
     pass
 
+# Conteúdo inválido/ilegível enviado pelo cliente (HTTP 400)
+class ConteudoInvalidoError(Exception):
+    pass
+
+# Serviço externo de IA indisponível ou fora do ar (HTTP 502)
+class ServicoIAIndisponivelError(Exception):
+    pass
+
 class VinculoJaExistenteError(Exception):
     pass
 

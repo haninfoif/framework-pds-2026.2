@@ -1,9 +1,12 @@
 // Modal de edição do nome de uma disciplina (coordenação).
+import { usePlugin } from '../../contexts/PluginContext';
+
 export default function ModalEditarDisciplina({ disciplina, novoNome, setNovoNome, onSubmit, onCancelar }) {
+  const { vocabulario } = usePlugin();
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
       <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white">Renomear Disciplina</h3>
+        <h3 className="text-lg font-bold text-slate-800 dark:text-white">Renomear {vocabulario.disciplina}</h3>
         <p className="text-sm text-slate-600 dark:text-slate-400">
           Código: <strong className="font-mono text-blue-700 dark:text-blue-400">{disciplina.codigo}</strong>
         </p>

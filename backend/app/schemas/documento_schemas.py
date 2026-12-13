@@ -1,27 +1,10 @@
-# Contrato de dados do Pydantic para tudo o que envolve documentos/anexos e os resumos de Inteligência Artificial.
+# Contrato de dados do Pydantic para tudo o que envolve documentos/anexos.
+# (Os schemas de IA — resumo, tutoria, adaptação e acessibilidade — ficam em
+# app.schemas.ia_schemas, junto dos demais contratos da camada de IA.)
 
 from pydantic import BaseModel
-from typing import List, Optional
 from app.models import TipoDocumento
 from datetime import datetime
-
-# Resposta enviada para o usuário no front
-class ResumoIAResponse(BaseModel):
-    titulo_documento: str
-    resumo_geral: str
-    pontos_chave: List[str]
-    proximos_passos_ou_recomendacoes: str
-    links_estudo: List[str] = []
-    aviso_ia: str
-
-# É o modelo que valida o JSON bruto retornado pela LLM
-class IAResumoInternal(BaseModel):
-    titulo_documento: str
-    resumo_geral: str
-    pontos_chave: List[str]
-    proximos_passos_ou_recomendacoes: str
-    termos_busca: List[str] = []
-    aviso_ia: str
 
 # Resumo público de quem enviou o documento
 class RemetenteResumo(BaseModel):

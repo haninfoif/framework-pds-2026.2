@@ -1,40 +1,37 @@
-# Orquestra o ciclo de vida dos documentos: valida a matrícula, delega as regras
-# de permissão à DocumentoPolicy, delega o disco ao ArquivoStorage e entrega as
-# análises de IA ao núcleo — que é quem executa o ciclo (PF1).
+# Orquestra o ciclo de vida dos documentos: valida a matrícula, delega as regras de
+# permissão à DocumentoPolicy, o disco ao FileStorageProtocol, a extração de texto ao
+# PDFExtractorProtocol e TODA a lógica de IA ao IAService.
 #
-# O serviço não monta prompt, não extrai texto e não checa papel de IA: ele só
-# traduz o documento persistido em referências do contrato e devolve a projeção.
+# FROZEN SPOT: o algoritmo de cada caso de uso (Template Method) mora aqui e nunca muda.
+# HOT SPOT: tudo que é vocabulário, prompt, rubrica ou curadoria vem do NivelEnsinoPlugin,
+# consumido exclusivamente pelo IAService.
 
 from pathlib import Path
 
 from fastapi import UploadFile
 
-from app.core.exceptions import PermissaoNegadaError, RecursoNaoEncontradoError
-from app.core.utils.arquivo_storage import ArquivoStorage
-from app.framework import ContextoRef, NucleoAnalise, ResultadoAnalise
-from app.models import Documento, TipoDocumento, Usuario
+from app.core.exceptions import (
+    ConteudoInvalidoError,
+    PermissaoNegadaError,
+    RecursoNaoEncontradoError,
+)
+from app.models import Usuario, Documento, TipoDocumento
 from app.repositories.documento_repository import DocumentoRepository
 from app.repositories.matricula_repository import MatriculaRepository
-from app.saei.analises import (
-    ANALISE_ACESSIBILIDADE,
-    ANALISE_ADAPTACAO,
-    ANALISE_RESUMO,
-    ANALISE_TUTORIA,
-)
-from app.saei.contexto import TIPO_CONTEXTO_MATRICULA
-from app.saei.papeis import papel_do_usuario
-from app.saei.refs import referencia_de_documento
 from app.schemas.documento_schemas import (
-    DocumentoResponse,
     MatriculaDocumentosResponse,
-    ResumoIAResponse,
+    DocumentoResponse,
 )
 from app.schemas.ia_schemas import (
-    IAAdaptacaoInternal,
     IAAcessibilidadeInternal,
+    IAAdaptacaoInternal,
+    MaterialEstudoResponse,
+    ResumoIAResponse,
     TutorAlunoResponse,
 )
 from app.services.documento_permissions import DocumentoPolicy
+from app.services.ia.ia_service import IAService
+from app.services.ports import FileStorageProtocol, PDFExtractorProtocol
 
 
 class DocumentoService:
@@ -43,16 +40,20 @@ class DocumentoService:
         documento_repo: DocumentoRepository,
         matricula_repo: MatriculaRepository,
         policy: DocumentoPolicy,
-        storage: ArquivoStorage,
-        nucleo: NucleoAnalise,
+        pdf_extractor: PDFExtractorProtocol,
+        ia_service: IAService,
+        storage: FileStorageProtocol,
     ):
         self.documento_repo = documento_repo
         self.matricula_repo = matricula_repo
         self.policy = policy
+        self.pdf_extractor = pdf_extractor
+        # Único consumidor do cliente de IA em toda a aplicação
+        self.ia_service = ia_service
         self.storage = storage
-        self.nucleo = nucleo
 
     # --- 1. UPLOAD DE DOCUMENTO ---
+    # FROZEN SPOT: validação de vínculo, gravação em disco e persistência de metadados.
     def salvar_documento(
         self,
         matricula_id: int,
@@ -84,6 +85,7 @@ class DocumentoService:
         return self.documento_repo.salvar(novo_documento)
 
     # --- 2. LISTAGEM EM DUAS LISTAS POR MATRÍCULA ---
+    # FROZEN SPOT: controle de acesso baseado em relacionamento (aluno, professor, coordenador).
     def listar_documentos_matricula(
         self,
         matricula_id: int,
@@ -117,6 +119,7 @@ class DocumentoService:
         )
 
     # --- 3. DOWNLOAD DE DOCUMENTO ---
+    # FROZEN SPOT: checagem de vínculo e resolução do arquivo físico.
     def obter_documento_para_download(
         self,
         documento_id: int,
@@ -147,6 +150,7 @@ class DocumentoService:
         return documento.caminho_arquivo, nome_download
 
     # --- 4. DELETAR DOCUMENTOS ---
+    # FROZEN SPOT: permissão de exclusão + remoção do disco e do banco.
     def deletar_documento(self, documento_id: int, usuario_logado: Usuario):
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
@@ -161,53 +165,178 @@ class DocumentoService:
         self.documento_repo.deletar(documento)
 
     # --- 5. RESUMO COM IA ---
+    # FROZEN SPOT: busca o documento, checa permissão, extrai o PDF e delega ao IAService.
     def gerar_resumo(self, documento_id: int, usuario_logado: Usuario) -> ResumoIAResponse:
-        documento = self._buscar_documento(documento_id)
-        return self._analisar(documento, ANALISE_RESUMO, usuario_logado).dados
-
-    # --- 6. TUTOR DE ESTUDOS PERSONALIZADO (VISÃO DO ALUNO) ---
-    def gerar_tutoria_documento(
-        self, documento_id: int, usuario_logado: Usuario
-    ) -> TutorAlunoResponse:
-        documento = self._buscar_documento(documento_id)
-        return self._analisar(documento, ANALISE_TUTORIA, usuario_logado).dados
-
-    # --- 7. ADAPTAÇÃO INTELIGENTE DE MATERIAIS (VISÃO DO PROFESSOR E COORDENADOR) ---
-    def gerar_adaptacao_documento(
-        self, documento_id: int, usuario_logado: Usuario
-    ) -> IAAdaptacaoInternal:
-        documento = self._buscar_documento(documento_id)
-        return self._analisar(documento, ANALISE_ADAPTACAO, usuario_logado).dados
-
-    # --- 8. TERMÔMETRO DE ACESSIBILIDADE DUA (PROFESSOR E COORDENADOR) ---
-    def gerar_avaliacao_acessibilidade_documento(
-        self, documento_id: int, current_user: Usuario
-    ) -> IAAcessibilidadeInternal:
-        documento = self._buscar_documento(documento_id)
-        return self._analisar(documento, ANALISE_ACESSIBILIDADE, current_user).dados
-
-    # --- apoio ---
-    def _buscar_documento(self, documento_id: int) -> Documento:
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
             raise RecursoNaoEncontradoError("Documento não encontrado.")
-        return documento
 
-    def _analisar(
-        self, documento: Documento, analise, usuario_logado: Usuario
-    ) -> ResultadoAnalise:
-        """
-        Entrega ao núcleo o contrato inteiro: contexto que ancora, documentos de
-        entrada, análise e destinatário. Permissão, prompt, IA, âncora e projeção
-        são do núcleo.
-        """
-        return self.nucleo.executar(
-            contexto=ContextoRef(
-                tipo=TIPO_CONTEXTO_MATRICULA,
-                identificador=documento.matricula_id,
-                solicitante=usuario_logado,
-            ),
-            documentos=[referencia_de_documento(documento)],
-            analise=analise,
-            destinatario=papel_do_usuario(usuario_logado),
+        # Valida se quem está logado tem direito de ler o resumo
+        if not self.policy.pode_acessar_resumo(documento, usuario_logado):
+            raise PermissaoNegadaError("Você não tem permissão para acessar o resumo deste documento.")
+
+        # Abre o arquivo PDF no disco e extrai todo o conteúdo de texto legível
+        texto_cru = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_cru:
+            raise ConteudoInvalidoError("O documento está vazio ou é ilegível.")
+
+        # [FROZEN] A IA é responsabilidade exclusiva do IAService (prompt do plugin + busca)
+        return self.ia_service.executar_resumo(texto_cru, documento.tipo)
+
+    # --- 6. TUTOR DE ESTUDOS PERSONALIZADO (VISÃO DO ALUNO) ---
+    # FROZEN SPOT: Template Method da tutoria. O passo a passo é sempre o mesmo;
+    # o IAService aplica as travas e o plugin decide como o prompt é escrito.
+    def gerar_tutoria_documento(self, documento_id: int, usuario_logado: Usuario) -> TutorAlunoResponse:
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_tutoria(usuario_logado)
+
+        # [FROZEN] Confere se o documento da atividade existe no banco
+        documento = self.documento_repo.buscar_por_id(documento_id)
+        if not documento:
+            raise RecursoNaoEncontradoError("Atividade não encontrada.")
+
+        # [FROZEN] Valida se quem está pedindo faz parte daquela matrícula (aluno, professor ou tutor)
+        if not self.policy.pode_acessar_resumo(documento, usuario_logado):
+            raise PermissaoNegadaError("Você não tem permissão para acessar esta atividade.")
+
+        # [FROZEN] Extrai o texto bruto do PDF da atividade
+        texto_atividade = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_atividade:
+            raise ConteudoInvalidoError("O arquivo da atividade está vazio ou é ilegível.")
+
+        # [FROZEN] Preferências e laudos da matrícula (vazio = nenhum laudo anexado)
+        matricula = documento.matricula
+        resumo_laudo = self._coletar_laudos_matricula(matricula.id, vazio="")
+
+        # [FROZEN] Delega ao IAService: trava de acesso por flags + [HOT SPOT] prompt do
+        # plugin + chamada à IA + refino de busca + links reais.
+        return self.ia_service.executar_tutoria(
+            texto_atividade=texto_atividade,
+            usuario_logado=usuario_logado,
+            resumo_laudo=resumo_laudo,
+            preferencias=matricula.preferencias_do_aluno,
+            mensagem_laudo_ausente="Nenhum laudo médico anexado na disciplina.",
+            mensagem_preferencias_ausente="Nenhuma preferência específica cadastrada.",
         )
+
+    # --- 7. ADAPTAÇÃO INTELIGENTE DE MATERIAIS (VISÃO DO PROFESSOR E COORDENADOR) ---
+    # FROZEN SPOT: permissão, PDF e laudos fixos; o plugin define as diretrizes e o foco.
+    def gerar_adaptacao_documento(self, documento_id: int, usuario_logado: Usuario) -> IAAdaptacaoInternal:
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_adaptacao(usuario_logado)
+
+        # Confere se o documento (plano de aula ou atividade) existe no banco
+        documento = self.documento_repo.buscar_por_id(documento_id)
+        if not documento:
+            raise RecursoNaoEncontradoError("Documento não encontrado.")
+
+        # Valida se quem está pedindo faz parte daquela matrícula (aluno, professor ou coordenador)
+        if not self.policy.pode_acessar_resumo(documento, usuario_logado):
+            raise PermissaoNegadaError("Você não tem permissão para acessar este documento.")
+
+        # Extrai o texto bruto do PDF do material pedagógico
+        texto_material = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_material:
+            raise ConteudoInvalidoError("O arquivo do material está vazio ou é ilegível.")
+
+        # Laudos médicos anexados na mesma matrícula dão contexto clínico à adaptação
+        resumo_laudo = self._coletar_laudos_matricula(documento.matricula_id, vazio="")
+
+        # [FROZEN] Delega ao IAService: permissão + [HOT SPOT] diretrizes + chamada à IA
+        return self.ia_service.executar_adaptacao(
+            texto_material=texto_material,
+            tipo_documento=documento.tipo,
+            usuario_logado=usuario_logado,
+            resumo_laudo=resumo_laudo,
+            mensagem_laudo_ausente="Nenhum laudo médico anexado nesta matrícula.",
+        )
+
+    # --- 8. MATERIAL DE ESTUDO POR ATIVIDADE (VISÃO DO ALUNO) ---
+    # FROZEN SPOT: valida o tipo do documento, o acesso à turma e extrai o texto;
+    # o plugin decide os termos e a IA monta a curadoria de links reais.
+    def gerar_material_estudo(
+        self, documento_id: int, usuario_logado: Usuario
+    ) -> MaterialEstudoResponse:
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_material_estudo(usuario_logado)
+
+        documento = self.documento_repo.buscar_por_id(documento_id)
+        if not documento:
+            raise RecursoNaoEncontradoError("Atividade não encontrada.")
+
+        # [FROZEN] A curadoria só faz sentido para atividades
+        if documento.tipo != TipoDocumento.ATIVIDADE:
+            raise ConteudoInvalidoError(
+                "A busca de material de estudo só está disponível para documentos do tipo ATIVIDADE."
+            )
+
+        # [FROZEN] Precisa pertencer à matrícula (aluno, professor ou coordenador)
+        if not self.policy.pode_acessar_resumo(documento, usuario_logado):
+            raise PermissaoNegadaError("Você não tem permissão para acessar esta atividade.")
+
+        texto_atividade = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_atividade:
+            raise ConteudoInvalidoError("O arquivo da atividade está vazio ou é ilegível.")
+
+        matricula = documento.matricula
+
+        # Contexto clínico da matrícula (vazio = nenhum laudo anexado)
+        contexto_acessibilidade = self._coletar_laudos_matricula(
+            matricula.id, vazio="Nenhum laudo médico anexado."
+        )
+
+        # [FROZEN] Delega ao IAService: trava do aluno + [HOT SPOT] prompt/queries do plugin
+        return self.ia_service.executar_material_estudo(
+            texto_atividade=texto_atividade,
+            usuario_logado=usuario_logado,
+            contexto_acessibilidade=contexto_acessibilidade,
+            preferencias=matricula.preferencias_do_aluno,
+        )
+
+    # --- 9. TERMÔMETRO DE ACESSIBILIDADE DUA ---
+    # FROZEN SPOT: permissão, PDF e validação do JSON; o plugin define a régua (0-100).
+    def gerar_avaliacao_acessibilidade_documento(self, documento_id: int, current_user: Usuario) -> IAAcessibilidadeInternal:
+        """
+        Extrai o texto de um documento PDF cadastrado e executa a avaliação de acessibilidade DUA.
+        Exclusivo para PROFESSOR e COORDENADOR.
+        """
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF
+        self.ia_service.policy.exigir_acesso_acessibilidade(current_user)
+
+        # 1. Busca o documento no banco de dados usando o repositório correto
+        documento = self.documento_repo.buscar_por_id(documento_id)
+        if not documento:
+            raise RecursoNaoEncontradoError(f"Documento com ID '{documento_id}' não encontrado.")
+
+        # 2. Checa a permissão de acesso ao documento
+        if not self.policy.pode_acessar_resumo(documento, current_user):
+            raise PermissaoNegadaError("Você não tem permissão para acessar este documento.")
+
+        # 3. Extrai o texto do PDF usando o extrator injetado na classe
+        texto_extraido = self.pdf_extractor.extrair_texto(documento.caminho_arquivo)
+        if not texto_extraido or len(texto_extraido.strip()) < 10:
+            raise ConteudoInvalidoError("O arquivo do documento está vazio ou contém texto ilegível para análise.")
+
+        # 4. [FROZEN] Delega ao IAService: permissão + [HOT SPOT] rubrica + chamada à IA
+        return self.ia_service.executar_avaliacao_acessibilidade(
+            texto_material=texto_extraido,
+            usuario_logado=current_user,
+        )
+
+    # --- Auxiliares (Frozen Spots) ---
+
+    # FROZEN SPOT: coleta os textos dos laudos médicos da matrícula, tolerando PDFs ilegíveis.
+    def _coletar_laudos_matricula(self, matricula_id: int, vazio: str) -> str:
+        todos_docs = self.documento_repo.listar_por_matricula(matricula_id)
+        laudos_textos = []
+        for doc in todos_docs:
+            if doc.tipo == TipoDocumento.LAUDO_MEDICO:
+                try:
+                    txt = self.pdf_extractor.extrair_texto(doc.caminho_arquivo)
+                    if txt:
+                        laudos_textos.append(f"[{doc.titulo}]: {txt[:1000]}")
+                except Exception:
+                    # Se algum PDF de laudo falhar na leitura, ignora e segue sem travar o fluxo
+                    pass
+
+        return "\n".join(laudos_textos) if laudos_textos else vazio

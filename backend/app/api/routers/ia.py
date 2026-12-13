@@ -1,32 +1,27 @@
-# Rotas de IA.
+# Rotas de Inteligência Artificial. O router é declarativo: valida o payload e delega
+# ao IAService (texto livre) ou ao DocumentoService (documento salvo). As regras
+# pedagógicas e as travas de acesso vêm do plugin ativo (HOT SPOTS) e das policies.
 #
-# Nenhuma regra de acesso mora aqui: quem decide é a política do núcleo (V3), e
-# quem projeta o resultado é o schema da audiência (V4). A rota só traduz HTTP em
-# contrato e devolve a projeção — exatamente no formato que o front já consome.
+# Erros de conteúdo, de autorização e de indisponibilidade da IA são traduzidos
+# globalmente em app/api/exception_handlers.py — nenhum try/except aqui.
 
 from fastapi import APIRouter, Depends, status
-
+from app.models import Usuario
 from app.api.dependencies import (
-    get_analise_service,
     get_current_user,
     get_documento_service,
+    get_ia_service,
 )
-from app.models import TipoDocumento, Usuario
-from app.saei.analises import (
-    ANALISE_ACESSIBILIDADE,
-    ANALISE_ADAPTACAO,
-    ANALISE_TUTORIA,
-)
+from app.services.documento_service import DocumentoService
+from app.services.ia.ia_service import IAService
 from app.schemas.ia_schemas import (
-    AdaptarMaterialRequest,
-    AvaliarAcessibilidadeRequest,
-    IAAdaptacaoInternal,
-    IAAcessibilidadeInternal,
     TutorAlunoRequest,
     TutorAlunoResponse,
+    AdaptarMaterialRequest,
+    IAAdaptacaoInternal,
+    AvaliarAcessibilidadeRequest,
+    IAAcessibilidadeInternal,
 )
-from app.services.analise_service import AnaliseService
-from app.services.documento_service import DocumentoService
 
 router = APIRouter(prefix="/ia", tags=["Inteligência Artificial"])
 
@@ -40,21 +35,17 @@ router = APIRouter(prefix="/ia", tags=["Inteligência Artificial"])
 )
 def tutor_estudos_personalizado(
     dados: TutorAlunoRequest,
-    service: AnaliseService = Depends(get_analise_service),
-    current_user: Usuario = Depends(get_current_user)
+    current_user: Usuario = Depends(get_current_user),
+    service: IAService = Depends(get_ia_service),
 ):
-    resultado = service.analisar_texto(
-        texto=dados.texto_atividade,
-        tipo_documento=TipoDocumento.OUTROS.value,
-        analise=ANALISE_TUTORIA,
-        usuario=current_user,
-        registro={
-            "resumo_laudo": dados.resumo_laudo or "Nenhum laudo informado.",
-            "preferencias_do_aluno": dados.preferencias_aluno
-            or "Nenhuma preferência específica informada.",
-        },
+    # A trava de acesso (e a exigência de laudo) é do IAService, dirigida pelas
+    # flags do plugin ativo: o Ensino Médio restringe ao aluno.
+    return service.executar_tutoria(
+        texto_atividade=dados.texto_atividade,
+        usuario_logado=current_user,
+        resumo_laudo=dados.resumo_laudo,
+        preferencias=dados.preferencias_aluno,
     )
-    return resultado.dados
 
 
 # Endpoint integrado para o botão "Estudar com o Tutor" num PDF de Atividade do Aluno
@@ -82,17 +73,15 @@ def tutor_estudos_por_documento(
 )
 def adaptar_material(
     dados: AdaptarMaterialRequest,
-    service: AnaliseService = Depends(get_analise_service),
-    current_user: Usuario = Depends(get_current_user)
+    current_user: Usuario = Depends(get_current_user),
+    service: IAService = Depends(get_ia_service),
 ):
-    resultado = service.analisar_texto(
-        texto=dados.texto_material,
-        tipo_documento=dados.tipo_documento.value,
-        analise=ANALISE_ADAPTACAO,
-        usuario=current_user,
-        registro={"resumo_laudo": dados.resumo_laudo or "Nenhum laudo informado."},
+    return service.executar_adaptacao(
+        texto_material=dados.texto_material,
+        tipo_documento=dados.tipo_documento,
+        usuario_logado=current_user,
+        resumo_laudo=dados.resumo_laudo,
     )
-    return resultado.dados
 
 
 # Endpoint integrado para o botão "Adaptar Material" num PDF de Plano de Aula/Atividade
@@ -120,16 +109,13 @@ def adaptar_material_documento(
 )
 def avaliar_acessibilidade(
     dados: AvaliarAcessibilidadeRequest,
-    service: AnaliseService = Depends(get_analise_service),
-    current_user: Usuario = Depends(get_current_user)
+    current_user: Usuario = Depends(get_current_user),
+    service: IAService = Depends(get_ia_service),
 ):
-    resultado = service.analisar_texto(
-        texto=dados.texto_material,
-        tipo_documento=TipoDocumento.OUTROS.value,
-        analise=ANALISE_ACESSIBILIDADE,
-        usuario=current_user,
+    return service.executar_avaliacao_acessibilidade(
+        texto_material=dados.texto_material,
+        usuario_logado=current_user,
     )
-    return resultado.dados
 
 
 # Endpoint integrado para o botão "Termômetro DUA" num PDF de Atividade/Plano de Aula

@@ -1,23 +1,22 @@
-# Provedor de IA do SAEI (F2).
+# Cliente de integração com a API da Groq para processamento de IA.
+# Encapsula as chamadas aos modelos de linguagem (LLM), utilizando carregamento preguiçoso (lazy loading)
+# para evitar que a aplicação quebre no boot se a chave de API não estiver configurada no ambiente.
 #
-# Depois da extração do framework, este arquivo é só o canal de inferência: ele
-# recebe um Prompt pronto e devolve texto. Prompt, schema, âncora e projeção não
-# moram mais aqui — é justamente isso que permite trocar de provedor sem tocar
-# em nenhum arquivo do núcleo.
+# FROZEN SPOT: este cliente é agnóstico ao domínio. Ele não conhece tutoria,
+# adaptação, resumo nem acessibilidade: recebe um prompt pronto (montado pelo
+# plugin ativo) e devolve o JSON validado no schema Pydantic informado.
 
 import os
+from typing import Optional, Type, TypeVar
 
 from groq import Groq
+from pydantic import BaseModel
 
-from app.framework import Prompt
-
-MODELO_PADRAO = "qwen/qwen3.8-27b"
+SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 
 class GroqClient:
-    nome: str
-
-    def __init__(self, modelo: str | None = None):
+    def __init__(self):
         # GROQ_API_KEY é a primária e GROQ_API_KEY_B é a reserva ("plano B"): se a primária falhar
         # na hora da requisição, o _enviar_prompt tenta a reserva antes de devolver erro ao chamador.
         # As chaves são pegas lá do ambiente do docker, estão localizadas em docker-compose.yml
@@ -25,9 +24,6 @@ class GroqClient:
         # dict.fromkeys preserva a ordem e evita tentar duas vezes a mesma chave duplicada
         self._api_keys = list(dict.fromkeys(chaves))
         self._clients = {}
-        # F2: o modelo deixou de estar fixo no método; pode ser trocado por ambiente.
-        self._modelo = modelo or os.getenv("GROQ_MODEL") or MODELO_PADRAO
-        self.nome = f"groq/{self._modelo}"
 
     def _get_client(self, api_key: str) -> Groq:
         """Inicializa e devolve o cliente Groq de uma chave sob demanda (Lazy Loading, um por chave)."""
@@ -38,23 +34,15 @@ class GroqClient:
             self._clients[api_key] = client
         return client
 
-    def gerar(self, prompt: Prompt) -> str:
-        """Contrato do núcleo: recebe o prompt da estratégia e devolve o texto do modelo."""
-        return self._enviar_prompt(
-            prompt.texto,
-            response_format=prompt.formato,
-            max_tokens=prompt.max_tokens,
-        )
-
+    # FROZEN SPOT: conexão, retry/failover entre chaves e encapsulamento de erros.
     def _enviar_prompt(
         self,
         prompt: str,
         response_format: str = "json_object",
-        max_tokens: int | None = None
+        max_tokens: Optional[int] = None
     ) -> str:
         """
-        max_tokens é opcional, visto que o termômetro de acessibilidade limita a saída
-        e as outras análises não.
+        max_token é um optional, visto que a feature do termômetro chama essa quantidade de tokens (feito por william)
         """
         # Sem nenhuma chave configurada não há o que tentar: avisa na hora (como antes).
         if not self._api_keys:
@@ -86,7 +74,7 @@ class GroqClient:
                         }
                     ],
                     # Modelo de alto desempenho para seguir contratos e estruturas de dados rígidas
-                    model=self._modelo,
+                    model="qwen/qwen3.8-27b",
                     **parametros
                 )
 
@@ -99,5 +87,20 @@ class GroqClient:
                 ultimo_erro = e
                 continue
 
-        # Todas as chaves falharam: encapsula o último erro para as rotas
+        # Todas as chaves falharam: encapsula o último erro em RuntimeError para as rotas
         raise RuntimeError(f"Falha na comunicação com a API da IA: {str(ultimo_erro)}")
+
+    # FROZEN SPOT: execução estruturada (JSON estrito validado pelo Pydantic).
+    def executar_estruturado(
+        self,
+        prompt: str,
+        schema: Type[SchemaT],
+        max_tokens: Optional[int] = None,
+    ) -> SchemaT:
+        """Envia o prompt pronto do plugin e converte o JSON recebido no schema Pydantic."""
+        conteudo_json_str = self._enviar_prompt(
+            prompt,
+            response_format="json_object",
+            max_tokens=max_tokens,
+        )
+        return schema.model_validate_json(conteudo_json_str)

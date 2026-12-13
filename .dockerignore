@@ -1,0 +1,16 @@
+# Contexto de build da raiz: os Dockerfiles de saei/backend e rh/backend copiam
+# `framework/` e a pasta da aplicação, nada mais.
+.git
+.gitignore
+.venv
+**/.venv
+**/venv
+**/node_modules
+**/__pycache__
+**/*.py[cod]
+**/dist
+.env
+.env.*
+!.env.example
+.vscode
+.freebuff

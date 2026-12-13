@@ -1,7 +1,9 @@
 import ListaDocumentos from '../ListaDocumentos';
+import { usePlugin } from '../../contexts/PluginContext';
 
 // Modal de visualização/download/exclusão dos documentos de uma matrícula (coordenação).
 export default function ModalDocumentosMatricula({ matricula, documentos, loading, onFechar, onDownload, onDeletar }) {
+  const { vocabulario, plural } = usePlugin();
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl p-6 max-w-4xl w-full shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
@@ -9,14 +11,14 @@ export default function ModalDocumentosMatricula({ matricula, documentos, loadin
         <div className="flex items-center justify-between border-b pb-4 dark:border-slate-800">
           <div>
             <h3 className="text-xl font-bold text-slate-800 dark:text-white">
-              Documentos & Laudos da Matrícula
+              {plural(vocabulario.documento)} & Laudos do {vocabulario.vinculo}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Estudante:{' '}
+              {vocabulario.aluno}:{' '}
               <strong className="text-slate-700 dark:text-slate-200">
                 {matricula.aluno.nome}
               </strong>{' '}
-              ({matricula.aluno.matricula}) | Disciplina:{' '}
+              ({matricula.aluno.matricula}) | {vocabulario.disciplina}:{' '}
               <strong className="text-slate-700 dark:text-slate-200">
                 {matricula.disciplina.codigo} — {matricula.disciplina.nome}
               </strong>
@@ -39,9 +41,9 @@ export default function ModalDocumentosMatricula({ matricula, documentos, loadin
             <ListaDocumentos
               variante="modal"
               cor="blue"
-              titulo="Enviados pelo Aluno"
+              titulo={`Enviados pelo ${vocabulario.aluno}`}
               legenda="Laudos e Entregas"
-              vazioTexto="Nenhum documento anexado pelo aluno."
+              vazioTexto={`Nenhum ${vocabulario.documento.toLowerCase()} anexado pelo ${vocabulario.aluno.toLowerCase()}.`}
               documentos={documentos.enviados_pelo_aluno}
               onDownload={onDownload}
               onDelete={onDeletar}
@@ -52,9 +54,9 @@ export default function ModalDocumentosMatricula({ matricula, documentos, loadin
             <ListaDocumentos
               variante="modal"
               cor="emerald"
-              titulo="Enviados pelo Professor"
+              titulo={`Enviados pelo ${vocabulario.professor}`}
               legenda="Planos e Materiais"
-              vazioTexto="Nenhum documento anexado pelo professor."
+              vazioTexto={`Nenhum ${vocabulario.documento.toLowerCase()} anexado pelo ${vocabulario.professor.toLowerCase()}.`}
               documentos={documentos.enviados_pelo_professor}
               onDownload={onDownload}
               onDelete={onDeletar}

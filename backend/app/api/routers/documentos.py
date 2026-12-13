@@ -1,13 +1,14 @@
 # Guichê de Gestão de Documentos e Anexos. 
 # Permite o envio, a consulta dividida em listas (aluno/professor) e o download de laudos médicos, atividades adaptadas e planos de aula.
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from fastapi import APIRouter, Depends, UploadFile, File, Form, status
 from fastapi.responses import FileResponse
 
 from app.models import Usuario, TipoDocumento
 from app.api.dependencies import get_current_user, get_documento_service
 from app.services.documento_service import DocumentoService
-from app.schemas.documento_schemas import DocumentoResponse, MatriculaDocumentosResponse, ResumoIAResponse
+from app.schemas.documento_schemas import DocumentoResponse, MatriculaDocumentosResponse
+from app.schemas.ia_schemas import MaterialEstudoResponse, ResumoIAResponse
 
 router = APIRouter(prefix="/documentos", tags=["Documentos e Anexos"])
 
@@ -95,6 +96,22 @@ def deletar_documento(
     service.deletar_documento(documento_id, current_user)
 
 
+# Curadoria de material de estudo a partir de uma ATIVIDADE (visão do aluno).
+# Extrai os tópicos com a IA, monta a query do nível de ensino, busca links reais no
+# DuckDuckGo (com fallback) e devolve a orientação + motivo de cada material.
+@router.post(
+    "/{documento_id}/material-estudo",
+    response_model=MaterialEstudoResponse,
+    summary="Buscar material de estudo curado para uma atividade"
+)
+def gerar_material_estudo(
+    documento_id: int,
+    service: DocumentoService = Depends(get_documento_service),
+    usuario_logado: Usuario = Depends(get_current_user)
+):
+    return service.gerar_material_estudo(documento_id, usuario_logado)
+
+
 # Analisa o documento em anexo e gera um resumo estruturado utilizando Inteligência Artificial.
 @router.post(
     "/{documento_id}/resumo-ia", 
@@ -106,11 +123,6 @@ def gerar_resumo_ia(
     service: DocumentoService = Depends(get_documento_service),
     usuario_logado: Usuario = Depends(get_current_user)
 ):
-    try:
-        # Erros de permissão ou documento não encontrado serão interceptados
-        # automaticamente pelo app.exception_handler global (403 e 404).
-        return service.gerar_resumo(documento_id, usuario_logado)
-        
-    except RuntimeError as e:
-        # Tratamos apenas falhas específicas do serviço externo (IA fora do ar, falha de processamento)
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+    # Erros de permissão (403), documento não encontrado (404), conteúdo ilegível (400)
+    # e indisponibilidade da IA (502) são interceptados pelos handlers globais.
+    return service.gerar_resumo(documento_id, usuario_logado)
