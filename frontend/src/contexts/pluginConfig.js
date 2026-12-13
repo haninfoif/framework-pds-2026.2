@@ -94,6 +94,11 @@ const PLURAIS = {
   Vínculo: 'Vínculos',
   Documento: 'Documentos',
   'Material Acadêmico': 'Materiais Acadêmicos',
+  Criança: 'Crianças',
+  Educador: 'Educadores',
+  'Coordenação Pedagógica': 'Coordenações Pedagógicas',
+  'Campo de Experiência': 'Campos de Experiência',
+  'Material Lúdico': 'Materiais Lúdicos',
 };
 
 export function plural(termo) {

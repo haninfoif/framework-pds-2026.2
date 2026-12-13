@@ -1,0 +1,693 @@
+diff --git a/.env.example b/.env.example
+index 06f282c..e6aab23 100644
+--- a/.env.example
++++ b/.env.example
+@@ -9,5 +9,5 @@ GROQ_API_KEY=
+ GROQ_API_KEY_B=
+ 
+ # Plugin de nível de ensino ativo (Hot Spot do framework).
+-# Valores disponíveis hoje: ENSINO_MEDIO
++# Valores disponíveis: ENSINO_MEDIO, ENSINO_SUPERIOR, ENSINO_INFANTIL
+ SAEI_PLUGIN=ENSINO_MEDIO
+diff --git a/README.md b/README.md
+index 2f1cd2e..0c90728 100644
+--- a/README.md
++++ b/README.md
+@@ -78,8 +78,8 @@ backend/app/
+     │   ├── prompts.py             # tutor, resumo, adaptação e rubrica DUA
+     │   ├── search.py              # MedioSearchRefiner
+     │   └── policies.py            # MedioPreferenciasPolicy
+-    ├── ensino_infantil/           # esqueleto (a implementar)
+-    └── ensino_superior/           # esqueleto (a implementar)
++    ├── ensino_infantil/           # IMPLEMENTADO (creche/pré-escola, Campos de Experiência)
++    └── ensino_superior/           # IMPLEMENTADO (universidades / institutos federais)
+ ```
+ 
+ ### Criando um novo nível de ensino (ex.: Educação Infantil)
+@@ -122,7 +122,7 @@ As chaves ficam no arquivo `.env` na raiz do projeto (ele é ignorado pelo Git,
+ 
+    - `GROQ_API_KEY` é a **chave primária**, usada em todas as chamadas.
+    - `GROQ_API_KEY_B` é a **chave reserva ("plano B")**: se a primária falhar na hora da requisição (chave inválida, cota estourada, instabilidade), o backend tenta a reserva automaticamente. O usuário só vê erro se **as duas** falharem. Se a primária estiver saudável, a reserva não é tocada.
+-   - `SAEI_PLUGIN` escolhe o plugin de nível de ensino ativo (hoje: `ENSINO_MEDIO`).
++   - `SAEI_PLUGIN` escolhe o plugin de nível de ensino ativo: `ENSINO_MEDIO` (padrão), `ENSINO_SUPERIOR` ou `ENSINO_INFANTIL`. O vocabulário, o título, o tema visual e as permissões do front mudam sem editar arquivos.
+ 
+ ## Executando o sistema
+ 
+diff --git a/backend/app/plugins/__init__.py b/backend/app/plugins/__init__.py
+index 2474fb0..48166af 100644
+--- a/backend/app/plugins/__init__.py
++++ b/backend/app/plugins/__init__.py
+@@ -12,6 +12,12 @@ def _carregar_ensino_medio() -> NivelEnsinoPlugin:
+     return ENSINO_MEDIO_PLUGIN
+ 
+ 
++def _carregar_ensino_infantil() -> NivelEnsinoPlugin:
++    from app.plugins.ensino_infantil import ENSINO_INFANTIL_PLUGIN
++
++    return ENSINO_INFANTIL_PLUGIN
++
++
+ def _carregar_ensino_superior() -> NivelEnsinoPlugin:
+     from app.plugins.ensino_superior import ENSINO_SUPERIOR_PLUGIN
+ 
+@@ -21,7 +27,7 @@ def _carregar_ensino_superior() -> NivelEnsinoPlugin:
+ # Nome do plugin (valor de SAEI_PLUGIN) -> fábrica da instância.
+ PLUGINS_DISPONIVEIS = {
+     "ENSINO_MEDIO": _carregar_ensino_medio,
+-    # "ENSINO_INFANTIL": _carregar_ensino_infantil,  # TODO: implementar o plugin
++    "ENSINO_INFANTIL": _carregar_ensino_infantil,
+     "ENSINO_SUPERIOR": _carregar_ensino_superior,
+ }
+ 
+diff --git a/backend/app/plugins/ensino_infantil/__init__.py b/backend/app/plugins/ensino_infantil/__init__.py
+index abaf5b9..12aea01 100644
+--- a/backend/app/plugins/ensino_infantil/__init__.py
++++ b/backend/app/plugins/ensino_infantil/__init__.py
+@@ -1,11 +1,77 @@
+-# Plugin do SAEI Educação Infantil (ainda NÃO implementado).
++# Plugin do SAEI Educação Infantil (creches e pré-escolas).
+ #
+-# Quando for implementado, esta pasta deve conter:
+-#   __init__.py   -> ENSINO_INFANTIL_PLUGIN (vocabulário + flags + classes)
+-#   diretrizes.json -> base normativa BNCC da Educação Infantil
+-#   prompts.py    -> InfantilPromptBuilder (roteiro lúdico/sensorial para o mediador)
+-#   search.py     -> InfantilSearchRefiner ("atividade lúdica brincadeira -artigo")
+-#   policies.py   -> InfantilPreferenciasPolicy (só RESPONSÁVEL/COORDENADOR edita)
+-#
+-# Depois basta registrá-lo em app/plugins/__init__.py e definir
+-# SAEI_PLUGIN=ENSINO_INFANTIL no .env.
++# Cada classe abaixo é um Hot Spot: o framework só conhece os contratos de
++# app.core.framework.contracts e chama estes objetos nos pontos de extensão
++# dos services. Nenhum router, service ou repositório é alterado.
++
++from pathlib import Path
++
++from app.core.framework.config import FlagsNivel, NivelEnsinoConfig, Vocabulario
++from app.core.framework.providers import JSONDiretrizesProvider, NivelEnsinoPlugin
++from app.plugins.ensino_infantil.policies import InfantilPreferenciasPolicy
++from app.plugins.ensino_infantil.prompts import (
++    InfantilAcessibilidadeRubrica,
++    InfantilAdaptacaoStrategy,
++    InfantilResumoStrategy,
++    InfantilTutorStrategy,
++)
++from app.plugins.ensino_infantil.search import (
++    InfantilMaterialEstudoStrategy,
++    InfantilSearchRefiner,
++)
++
++DIRETORIZES_JSON = Path(__file__).resolve().parent / "diretrizes.json"
++
++
++class InfantilConfig(NivelEnsinoConfig):
++    """HOT SPOT A: vocabulário, papéis e flags da Educação Infantil."""
++
++    @property
++    def slug(self) -> str:
++        return "ENSINO_INFANTIL"
++
++    @property
++    def nome(self) -> str:
++        return "Educação Infantil"
++
++    @property
++    def vocabulario(self) -> Vocabulario:
++        return Vocabulario(
++            nivel="Educação Infantil",
++            aluno="Criança",
++            professor="Educador",
++            coordenador="Coordenação Pedagógica",
++            disciplina="Campo de Experiência",
++            vinculo="Matrícula",
++            documento="Material Lúdico",
++        )
++
++    @property
++    def tema(self) -> str:
++        return "emerald"
++
++    @property
++    def flags(self) -> FlagsNivel:
++        return FlagsNivel(
++            # O educador e a coordenação também acionam o guia de mediação lúdica.
++            tutor_exclusivo_aluno=False,
++            # A criança não edita as próprias preferências.
++            preferencias_editaveis_pelo_aluno=False,
++            exige_laudo_para_tutoria=False,
++        )
++
++
++# Base normativa (BNCC da Educação Infantil / LBI / estimulação precoce).
++INFANTIL_DIRETRIZES_PROVIDER = JSONDiretrizesProvider(DIRETORIZES_JSON)
++
++ENSINO_INFANTIL_PLUGIN = NivelEnsinoPlugin(
++    config=InfantilConfig(),
++    resumo_strategy=InfantilResumoStrategy(),
++    tutor_strategy=InfantilTutorStrategy(),
++    adaptacao_strategy=InfantilAdaptacaoStrategy(INFANTIL_DIRETRIZES_PROVIDER),
++    acessibilidade_rubrica=InfantilAcessibilidadeRubrica(),
++    search_refiner=InfantilSearchRefiner(),
++    material_estudo_strategy=InfantilMaterialEstudoStrategy(),
++    preferencias_policy=InfantilPreferenciasPolicy(),
++    diretrizes=INFANTIL_DIRETRIZES_PROVIDER,
++)
+diff --git a/backend/app/plugins/ensino_infantil/diretrizes.json b/backend/app/plugins/ensino_infantil/diretrizes.json
+new file mode 100644
+index 0000000..2ea33d2
+--- /dev/null
++++ b/backend/app/plugins/ensino_infantil/diretrizes.json
+@@ -0,0 +1,17 @@
++{
++  "TEA_TRANSTORNO_ESPECTRO_AUTISTA": "A criança é público-alvo da Educação Especial na Educação Infantil (Lei 12.764/2012 e LBI/Lei 13.146/2015). A prática deve prever antecipação da rotina com apoio visual, pistas concretas, tempo flexível e mediação de um educador de apoio ou do Atendimento Educacional Especializado (AEE).",
++  "TFE_TRANSTORNOS_FUNCIONAIS_ESPECIFICOS": "Transtornos Funcionais Específicos (TDAH, Dislexia, Dislalia, DPAC e Transtorno do Desenvolvimento da Coordenação) exigem mediação com comandos curtos, repetição lúdica, apoio visual e tempo ampliado, sem cobrança de escrita formal antes da maturidade da criança.",
++  "BAIXA_VISAO_OU_VISAO_MONOCULAR": "Garantir materiais com alto contraste, imagens ampliadas, poucos elementos por página, texturas contrastantes e escrita em fonte grande. Use audiodescrição das figuras e apoios táteis para que a criança reconheça as imagens pelo toque.",
++  "CEGUEIRA": "Assegurar brinquedos, livros e materiais táteis, sonoros e em Braille (quando adequado à idade), além de audiodescrição das vivências. É fundamental explorar objetos concretos com as mãos e antecipar cada atividade pela descrição sonora e tátil.",
++  "SURDEZ_OU_DEFICIENCIA_AUDITIVA": "Priorizar a Língua Brasileira de Sinais (Libras) na comunicação com a criança, com apoio do intérprete ou educador bilíngue. Use estímulos visuais, imagens de rotina, vídeos legendados e a Língua Portuguesa escrita apenas como L2.",
++  "DEFICIENCIA_FISICA_OU_MOTORA": "Garantir acessibilidade em salas, pátios e banheiros, mobiliário adaptado e brinquedos de fácil manuseio. Use recursos de Tecnologia Assistiva (engrossadores, anticorregadores, pranchas) e posicionamento adequado para a participação na brincadeira.",
++  "DEFICIENCIA_INTELECTUAL_OU_MULTIPLA": "Os materiais e as vivências devem usar linguagem simples, passos curtos, objetos concretos e repetição lúdica. É garantida a mediação de educador de apoio, o tempo flexível e a adaptação dos campos de experiência sem reduzir a participação da criança.",
++  "ALTAS_HABILIDADES_OU_SUPERDOTACAO": "A criança tem direito ao enriquecimento das vivências, com desafios lúdicos e investigativos mais complexos dentro dos mesmos campos de experiência. A avaliação permanece descritiva e sem classificação.",
++  "ESTIMULACAO_PRECOCE": "Na faixa de 0 a 3 anos, o planejamento considera a estimulação precoce em articulação com a saúde: tônus, coordenação, percepção sensorial, comunicação e vínculo. Cada conquista deve ser registrada de forma descritiva e compartilhada com a família.",
++  "COMUNICACAO_AUMENTATIVA_E_ALTERNATIVA": "A Comunicação Aumentativa e Alternativa (CAA) deve ser ofertada sempre que a fala não atender às necessidades da criança: pranchas, cartões, pictogramas, objetos de referência e apoio gestual. Todo material deve manter o mesmo símbolo em todos os espaços da escola.",
++  "AVALIACAO_PROCESSUAL_DESCRITIVA": "A avaliação na Educação Infantil é formativa, processual e descritiva. É VEDADA a retenção, a classificação, a nota e a comparação entre crianças. O parecer deve registrar conquistas, avanços e apoios necessários, considerando o percurso individual da criança.",
++  "CAMPOS_DE_EXPERIENCIA_E_DIREITOS": "O currículo da Educação Infantil organiza-se pelos Campos de Experiência (O eu, o outro e o nós; Corpo, gestos e movimentos; Traços, sons, cores e formas; Escuta, fala, pensamento e imaginação; Espaços, tempos, quantidades, relações e transformações) e pelos Direitos de Aprendizagem: conviver, brincar, participar, explorar, expressar e conhecer-se.",
++  "ADAPTACOES_SENSORIAIS_E_MOTORAS": "As vivências devem controlar estímulos sensoriais (som, luz, temperatura e aglomeração), prever espaços de calma e alternativas de participação. Adapte a motricidade fina com objetos maiores, aderência, encaixes e apoio de base.",
++  "CRITERIOS_GERAIS_DE_AVALIACAO": "O parecer descritivo deve indicar o que a criança já faz com autonomia, o que faz com apoio e o que ainda precisa de mediação, sempre ligado aos direitos de aprendizagem. Não há retenção, reprovação ou classificação na Educação Infantil (LDB, Art. 31, e Resolução CNE/CEB 5/2009).",
++  "DIRETRIZES_INCLUSAO_E_DUA": "As instituições de Educação Infantil devem eliminar barreiras atitudinais, pedagógicas, sensoriais e motoras por meio do Desenho Universal para a Aprendizagem (DUA) e da adaptação lúdica dos espaços e materiais. A participação na brincadeira é o critério central de inclusão."
++}
+diff --git a/backend/app/plugins/ensino_infantil/policies.py b/backend/app/plugins/ensino_infantil/policies.py
+new file mode 100644
+index 0000000..09aaa8f
+--- /dev/null
++++ b/backend/app/plugins/ensino_infantil/policies.py
+@@ -0,0 +1,22 @@
++# HOT SPOT E (SAEI Educação Infantil): quem pode editar preferencias_do_aluno.
++# A criança não edita as próprias preferências de aprendizagem. A escrita é da
++# Coordenação Pedagógica ou do educador responsável pela matrícula.
++
++from app.core.framework.contracts import PreferenciasOwnershipPolicy
++from app.models import UserRole
++
++
++class InfantilPreferenciasPolicy(PreferenciasOwnershipPolicy):
++    mensagem_negacao = (
++        "Na Educação Infantil, apenas a coordenação pedagógica ou o educador "
++        "responsável podem atualizar as preferências da criança."
++    )
++
++    # HOT SPOT: permissão de edição das preferências na Educação Infantil
++    def pode_editar_preferencias(self, matricula, usuario) -> bool:
++        if usuario.role == UserRole.COORDENADOR:
++            return True
++        return (
++            usuario.role == UserRole.PROFESSOR
++            and matricula.professor_id == usuario.id
++        )
+diff --git a/backend/app/plugins/ensino_infantil/prompts.py b/backend/app/plugins/ensino_infantil/prompts.py
+new file mode 100644
+index 0000000..af411b0
+--- /dev/null
++++ b/backend/app/plugins/ensino_infantil/prompts.py
+@@ -0,0 +1,335 @@
++# HOT SPOT B e HOT SPOT C (SAEI Educação Infantil): engenharia de prompt e tom pedagógico.
++#
++# Na Educação Infantil a tutoria não fala com a criança de forma acadêmica: ela
++# orienta quem acompanha a criança (educador ou mediador familiar) com
++# brincadeiras, histórias, objetos concretos e passos curtos. Os contratos JSON
++# esperados pelo núcleo são os mesmos de qualquer nível de ensino.
++
++from app.core.framework.contracts import (
++    AcessibilidadeRubricaStrategy,
++    BaseAdaptacaoStrategy,
++    BaseResumoStrategy,
++    BaseTutorStrategy,
++    DiretrizesProvider,
++)
++from app.models import TipoDocumento
++
++
++# --- HOT SPOT B: Guia de mediação lúdica (tutoria) ---
++
++
++class InfantilTutorStrategy(BaseTutorStrategy):
++    # HOT SPOT: prompt do guia de mediação lúdica da Educação Infantil
++    def construir_prompt(
++        self,
++        texto_atividade: str,
++        resumo_laudo: str,
++        preferencias: str,
++    ) -> str:
++        return f"""
++Você é um educador especialista em Educação Infantil, brincadeira e inclusão.
++Sua missão é orientar o ADULTO que acompanha a criança (educador, mediador ou familiar) sobre como conduzir a vivência descrita, de forma lúdica, concreta e sensorial.
++
++--- PERFIL E CONTEXTO DA CRIANÇA:
++- Dados do laudo ou avaliação:
++{resumo_laudo}
++
++- Preferências e observações de quem acompanha a criança:
++{preferencias}
++
++--- VIVÊNCIA / ATIVIDADE PROPOSTA:
++{texto_atividade}
++
++--- DIRETRIZES DE MEDIAÇÃO LÚDICA:
++
++1. LEITURA DO CONTEXTO (LAUDO + PREFERÊNCIAS):
++- Identifique as barreiras reais descritas: sensoriais (som, luz, textura), motoras (pegar, encaixar, sentar), de comunicação (fala, compreensão) ou de atenção.
++- Respeite o jeito da criança de brincar e de se expressar. Não force contato visual, não exija fala e não compare a criança com outras.
++- Traduza cada necessidade em um apoio concreto: objeto, gesto, imagem, cartão de comunicação ou ajuste de tempo.
++
++2. COMO CONDUZIR A VIVÊNCIA ('explicacao_pedagogica'):
++- Escreva para o adulto, em linguagem simples e direta, sem termos acadêmicos.
++- Diga como preparar o espaço e os materiais antes de começar.
++- Diga como apresentar a proposta à criança, com uma frase curta de convite.
++- Diga como manter a brincadeira e o que fazer se a criança recusar ou se cansar.
++
++3. PASSOS DA MEDIAÇÃO ('passo_a_passo_resolucao'):
++- Não entregue a solução pronta da atividade para a criança.
++- Descreva de 3 a 5 passos curtos e acionáveis para o adulto, cada um com uma ação de mediação.
++- Cada passo deve caber em uma única frase.
++
++4. MATERIAIS E IDEIAS PARA BUSCAR ('termos_busca_duckduckgo'):
++- Gere de 2 a 3 termos de busca para o adulto encontrar brincadeiras, músicas, histórias ou recursos sensoriais sobre o tema.
++- Prefira termos que levem a atividades práticas e vídeos curtos, não a textos longos.
++
++--- CONTRATO DE RESPOSTA:
++Responda EXCLUSIVAMENTE em formato JSON válido, respeitando rigorosamente a seguinte estrutura:
++{{
++    "explicacao_pedagogica": "Orientação ao adulto sobre como conduzir a vivência...",
++    "passo_a_passo_resolucao": [
++        "Passo 1: ...",
++        "Passo 2: ..."
++    ],
++    "termos_busca_duckduckgo": [
++        "Termo de busca 1",
++        "Termo de busca 2"
++    ]
++}}
++"""
++
++
++# --- HOT SPOT B: Resumo de documentos por tipo ---
++
++
++class _InfantilResumoBase(BaseResumoStrategy):
++    """Contrato JSON compartilhado pelos resumos da Educação Infantil."""
++
++    def _obter_instrucao_json(self) -> str:
++        return """
++        ATENÇÃO: Você deve responder EXCLUSIVAMENTE em formato JSON válido, seguindo esta estrutura exata:
++        {
++            "titulo_documento": "Um título curto para o documento",
++            "resumo_geral": "O resumo principal do texto",
++            "pontos_chave": ["Ponto 1", "Ponto 2", "Ponto 3"],
++            "proximos_passos_ou_recomendacoes": "O que deve ser feito a partir daqui (se aplicável)",
++            "termos_busca": ["Tema Principal 1 brincadeira", "Tema Principal 2 atividade sensorial"],
++            "aviso_ia": "Preencha SEMPRE com este texto exato: 'Aviso: Este resumo foi gerado por Inteligência Artificial e pode não ser 100% preciso. Consulte o documento original.'"
++        }
++        Não inclua markdown como ```json ou qualquer outro texto fora do JSON.
++        Use linguagem simples, sem termos acadêmicos.
++        Se o documento for um laudo médico ou não houver temas de vivência para buscar, retorne [] no campo 'termos_busca'.
++        """
++
++
++class InfantilLaudoMedicoResumo(_InfantilResumoBase):
++    # HOT SPOT: resumo restritivo para laudos médicos
++    def construir_prompt(self, texto_extraido: str, tipo_documento: TipoDocumento) -> str:
++        instrucao = (
++            "Analise o laudo ou relatório abaixo. O seu objetivo é APENAS RESUMIR os fatos e o diagnóstico apresentados. "
++            "É ESTRITAMENTE PROIBIDO criar, deduzir ou sugerir recomendações próprias, inclusive brincadeiras ou atividades. "
++            "No campo 'proximos_passos_ou_recomendacoes', insira APENAS o que o profissional recomendou expressamente no texto. "
++            "Se o profissional não escreveu nenhuma recomendação, preencha o campo com: 'Nenhuma recomendação explícita no laudo.' "
++            "No campo 'termos_busca', retorne SEMPRE uma lista vazia []."
++        )
++        return f"{instrucao}\n{self._obter_instrucao_json()}\nDOCUMENTO:\n{texto_extraido}"
++
++
++class InfantilPlanoDeAulaResumo(_InfantilResumoBase):
++    # HOT SPOT: resumo de plano de vivência (Campos de Experiência)
++    def construir_prompt(self, texto_extraido: str, tipo_documento: TipoDocumento) -> str:
++        instrucao = (
++            "Analise o plano de vivência abaixo. Foque em resumir os Campos de Experiência trabalhados, "
++            "os objetivos lúdicos, os materiais concretos usados e como a participação da criança será observada. "
++            "Lembre que na Educação Infantil não há prova, nota ou retenção: a observação é descritiva. "
++            "No campo 'termos_busca', extraia de 2 a 3 termos de busca sobre as brincadeiras e os recursos do plano."
++        )
++        return f"{instrucao}\n{self._obter_instrucao_json()}\nDOCUMENTO:\n{texto_extraido}"
++
++
++class InfantilAtividadeResumo(_InfantilResumoBase):
++    # HOT SPOT: resumo de atividade / vivência
++    def construir_prompt(self, texto_extraido: str, tipo_documento: TipoDocumento) -> str:
++        instrucao = (
++            "Analise a vivência ou brincadeira abaixo. "
++            "Resuma o que a criança vai explorar, quais materiais concretos são usados e quais ações ela realiza (pegar, pintar, cantar, imitar, mover). "
++            "No campo 'termos_busca', extraia OBRIGATORIAMENTE de 2 a 3 termos curtos para o adulto encontrar brincadeiras parecidas "
++            "(exemplo: ['brincadeira com texturas educação infantil', 'cantiga de roda atividade'])."
++        )
++        return f"{instrucao}\n{self._obter_instrucao_json()}\nDOCUMENTO:\n{texto_extraido}"
++
++
++class InfantilGenericoResumo(_InfantilResumoBase):
++    # HOT SPOT: resumo de contingência (OUTROS e tipos não mapeados)
++    def construir_prompt(self, texto_extraido: str, tipo_documento: TipoDocumento) -> str:
++        instrucao = (
++            "Faça um resumo simples e direto do documento abaixo. "
++            "No campo 'termos_busca', extraia de 1 a 3 termos de vivência apenas se o documento tratar de atividades para crianças."
++        )
++        return f"{instrucao}\n{self._obter_instrucao_json()}\nDOCUMENTO:\n{texto_extraido}"
++
++
++class InfantilResumoStrategy(BaseResumoStrategy):
++    """Registro interno do nível: TipoDocumento -> instrução de resumo."""
++
++    def __init__(self):
++        self._generico = InfantilGenericoResumo()
++        self._por_tipo = {
++            TipoDocumento.LAUDO_MEDICO: InfantilLaudoMedicoResumo(),
++            TipoDocumento.PLANO_DE_AULA: InfantilPlanoDeAulaResumo(),
++            TipoDocumento.ATIVIDADE: InfantilAtividadeResumo(),
++        }
++
++    # HOT SPOT: escolhe a instrução de resumo conforme o tipo do documento
++    def construir_prompt(self, texto_extraido: str, tipo_documento: TipoDocumento) -> str:
++        estrategia = self._por_tipo.get(tipo_documento, self._generico)
++        return estrategia.construir_prompt(texto_extraido, tipo_documento)
++
++
++# --- HOT SPOT B: Adaptação de vivências ---
++
++
++class _InfantilAdaptacaoBase(BaseAdaptacaoStrategy):
++    """Prompt base de adaptação: proíbe alucinação e foca em experiência concreta."""
++
++    def __init__(self, diretrizes: DiretrizesProvider):
++        self._diretrizes = diretrizes
++
++    def _obter_instrucao_json(self) -> str:
++        return """
++        ATENÇÃO: Você deve responder EXCLUSIVAMENTE em formato JSON válido, seguindo esta estrutura exata:
++        {
++            "mudancas_sugeridas": [
++                "Na vivência [Nome da vivência do texto original]: [Ação concreta e específica]",
++                "Sobre o uso de [Material citado no texto]: [Ação de adaptação]"
++            ],
++            "justificativa_inclusiva": "Um parágrafo único e direto explicando o embasamento inclusivo das mudanças propostas.",
++            "dicas_de_abordagem": [
++                "Dica prática de mediação 1",
++                "Dica prática de mediação 2"
++            ]
++        }
++        Não inclua markdown como ```json ou qualquer outro texto fora do JSON.
++        """
++
++    def _obter_diretrizes_institucionais(self) -> str:
++        diretrizes = self._diretrizes.obter_diretrizes()
++        if not diretrizes:
++            return "Nenhuma diretriz institucional disponível."
++        linhas = [f"- {chave}: {texto}" for chave, texto in diretrizes.items()]
++        return "\n".join(linhas)
++
++    def montar_prompt(self, texto_material: str, resumo_laudo: str) -> str:
++        return f"""Você é um especialista em Educação Infantil inclusiva e Desenho Universal de Aprendizagem (DUA).
++Sua missão é adaptar a vivência ou o plano abaixo para uma criança que precisa de apoios específicos.
++
++REGRAS DE OURO (REJEIÇÃO DE ALUCINAÇÃO):
++1. ESTRITAMENTE BASEADO NO TEXTO: É PROIBIDO inventar vivências, temas, músicas ou brincadeiras que não estejam expressamente escritos no documento original.
++2. ANCORAGEM: Toda mudança sugerida deve citar a parte exata do texto que está sendo alterada (ex: "Na vivência 'Caixa de Texturas'...", "No campo 'Traços, sons, cores e formas'...").
++3. PRESERVAÇÃO DOS CAMPOS DE EXPERIÊNCIA: A adaptação NUNCA troca o campo de experiência nem os direitos de aprendizagem. Ela muda apenas o formato, os materiais, o tempo e a mediação.
++4. SEM PRESSÃO ESCOLAR: não proponha prova, nota, cópia extensa, alfabetização formal precoce ou atividade sentada por muito tempo.
++
++--- CONTEXTO CLÍNICO DA CRIANÇA (RESUMO DO LAUDO) ---
++{resumo_laudo}
++
++--- DIRETRIZES INSTITUCIONAIS DA EDUCAÇÃO INFANTIL INCLUSIVA (SAEI) ---
++{self._obter_diretrizes_institucionais()}
++
++--- INSTRUÇÃO FOCAL PARA ESTE TIPO DE DOCUMENTO ---
++{self._obter_instrucao_focal()}
++
++--- CONTRATO DE RESPOSTA ---
++Produza os campos do JSON conforme exigido.
++Em 'mudancas_sugeridas', forneça de 3 a 5 ações acionáveis e inconfundivelmente ligadas às partes do texto.
++Use linguagem simples, própria de quem fala com educadores da primeira infância.
++
++{self._obter_instrucao_json()}
++
++--- MATERIAL A SER ADAPTADO ---
++{texto_material}"""
++
++
++class InfantilAdaptacaoPlanoVivencia(_InfantilAdaptacaoBase):
++    # HOT SPOT: foco em rotina, espaço e mediação do plano de vivência
++    def _obter_instrucao_focal(self) -> str:
++        return (
++            "Foque em adaptar a ROTINA, O ESPAÇO, OS MATERIAIS e A MEDIAÇÃO presentes no texto. "
++            "Proponha rotina visual (sequência de imagens), tempo flexível, pausas de calma e alternativas de participação. "
++            "Ajuste os materiais para apoio sensorial e motor (texturas, tamanhos maiores, apoio de base, objetos sonoros) e preveja CAA quando a fala não bastar. "
++            "Se o documento citar observação ou registro, indique como registrar de forma descritiva, sem nota."
++        )
++
++    def construir_prompt(
++        self, texto_material: str, tipo_documento: TipoDocumento, resumo_laudo: str
++    ) -> str:
++        return self.montar_prompt(texto_material, resumo_laudo)
++
++
++class InfantilAdaptacaoAtividade(_InfantilAdaptacaoBase):
++    # HOT SPOT: foco na brincadeira e nos materiais concretos
++    def _obter_instrucao_focal(self) -> str:
++        return (
++            "Foque NA BRINCADEIRA E NOS MATERIAIS CONCRETOS. "
++            "Sugira mudanças na forma de apresentar a proposta: comandos curtos, demonstração com o corpo, apoio visual e repetição lúdica. "
++            "Indique exatamente qual trecho precisa de intervenção (ex: 'Na etapa de pintura, troque o pincel fino por...'). "
++            "Mantenha o objetivo lúdico original e não transforme a brincadeira em exercício de escrita."
++        )
++
++    def construir_prompt(
++        self, texto_material: str, tipo_documento: TipoDocumento, resumo_laudo: str
++    ) -> str:
++        return self.montar_prompt(texto_material, resumo_laudo)
++
++
++class InfantilAdaptacaoStrategy(BaseAdaptacaoStrategy):
++    """Registro interno do nível: TipoDocumento -> foco de adaptação."""
++
++    def __init__(self, diretrizes: DiretrizesProvider):
++        self._plano = InfantilAdaptacaoPlanoVivencia(diretrizes)
++        self._atividade = InfantilAdaptacaoAtividade(diretrizes)
++
++    # HOT SPOT: escolhe o foco de adaptação (materiais diversos caem no plano)
++    def construir_prompt(
++        self, texto_material: str, tipo_documento: TipoDocumento, resumo_laudo: str
++    ) -> str:
++        estrategia = {
++            TipoDocumento.PLANO_DE_AULA: self._plano,
++            TipoDocumento.ATIVIDADE: self._atividade,
++        }.get(tipo_documento, self._plano)
++        return estrategia.construir_prompt(texto_material, tipo_documento, resumo_laudo)
++
++
++# --- HOT SPOT C: Termômetro de Acessibilidade DUA (Educação Infantil) ---
++
++
++class InfantilAcessibilidadeRubrica(AcessibilidadeRubricaStrategy):
++    # HOT SPOT: régua de acessibilidade DUA da Educação Infantil
++    def gerar_prompt_avaliacao(self, texto_material: str) -> str:
++        return f"""
++Você é um especialista em Educação Infantil, Desenho Universal para a Aprendizagem (DUA) e acessibilidade.
++Sua missão é analisar o texto do material fornecido e avaliar o quanto ele acolhe uma criança pequena, sem depender de laudos específicos.
++
++--- MATERIAL PARA ANÁLISE:
++\"\"\"
++{texto_material}
++\"\"\"
++
++--- CRITÉRIOS DA RÉGUA (EDUCAÇÃO INFANTIL):
++1. LUDICIDADE: a proposta é uma brincadeira ou vivência com sentido para a criança? Há convite ao brincar?
++2. CLAREZA DA MEDIAÇÃO: o texto diz ao adulto o que falar, demonstrar e fazer? Os comandos são curtos?
++3. ADEQUAÇÃO SENSORIAL E MOTORA: som, luz, textura e movimento são considerados? Há alternativa para quem não vê, não ouve ou não manuseia bem?
++4. APOIOS CONCRETOS E VISUAIS: há objetos reais, imagens de rotina, pictogramas, CAA ou material tátil?
++5. AUSÊNCIA DE EXCESSO DE ABSTRAÇÃO E DE PRESSÃO PRECOCE: o texto evita conteúdo abstrato, cópia longa, prova, nota ou alfabetização formal antecipada?
++
++--- COMO PONTUAR ('score_acessibilidade', 0 a 100):
++- 80 a 100: vivência lúdica, mediada passo a passo, com apoios sensoriais/concretos e tempo flexível.
++- 60 a 79: boa proposta, mas sem apoio sensorial ou sem orientação clara ao adulto.
++- 40 a 59: atividade ainda muito escolarizada, sentada ou dependente de linguagem abstrata.
++- 0 a 39: proposta com barreiras fortes (texto longo, abstração, pressão por escrita, nenhum apoio).
++
++--- DIRETRIZES DE RESPOSTA:
++1. 'pontos_positivos': destaque de 2 a 4 pontos fortes. Se não houver, retorne ao menos um item dizendo isso (ex.: "Nenhum ponto positivo de acessibilidade relevante identificado").
++2. 'pontos_de_melhoria': apresente de 1 a 3 ajustes concretos. Se o material já for excelente, retorne um item dizendo isso.
++3. 'sugestao_imediata': uma dica prática que o educador aplica hoje.
++
++--- CONTRATO DE RESPOSTA OBRIGATÓRIO:
++Sua resposta DEVE ser um objeto JSON cru (raw JSON).
++NÃO use blocos de código Markdown (NUNCA utilize ```json ou ```).
++NÃO inclua introdução, saudações, explicações ou texto antes/depois do JSON.
++
++Estrutura exata exigida:
++{{
++    "score_acessibilidade": 85,
++    "pontos_positivos": [
++        "Proposta lúdica e concreta",
++        "Materiais de fácil acesso"
++    ],
++    "pontos_de_melhoria": [
++        "Falta rotina visual antes da vivência"
++    ],
++    "sugestao_imediata": "Mostre uma sequência de três imagens da vivência antes de começar."
++}}
++
++REGRAS RÍGIDAS DE VALIDAÇÃO:
++- O campo 'score_acessibilidade' DEVE ser estritamente um NÚMERO INTEIRO (ex: 85). NUNCA envie porcentagens (85%), strings ("85") ou frações ("85/100").
++- As listas 'pontos_positivos' e 'pontos_de_melhoria' devem conter frases do tipo string e NUNCA devem vir como listas vazias [].
++"""
+diff --git a/backend/app/plugins/ensino_infantil/search.py b/backend/app/plugins/ensino_infantil/search.py
+new file mode 100644
+index 0000000..6d324ee
+--- /dev/null
++++ b/backend/app/plugins/ensino_infantil/search.py
+@@ -0,0 +1,126 @@
++# HOT SPOT D e F (SAEI Educação Infantil): curadoria de links na web.
++#
++# Na Educação Infantil o que interessa são vivências lúdicas, brincadeiras e
++# recursos sensoriais para quem acompanha a criança. Textos acadêmicos longos e
++# materiais de ENEM/vestibular não servem para este nível.
++
++from app.core.framework.contracts import (
++    MaterialEstudoSearchStrategy,
++    QueryMaterialEstudo,
++    SearchQueryRefinerStrategy,
++)
++
++
++class InfantilSearchRefiner(SearchQueryRefinerStrategy):
++    # HOT SPOT: modificadores de busca da Educação Infantil
++    def refinar_termos(self, termos: list[str], contexto: str) -> list[str]:
++        contexto_inclusao = (contexto or "").lower()
++
++        # Perfis que pedem apoio tátil, sonoro, visual ou de comunicação alternativa
++        precisa_sensorial = any(
++            chave in contexto_inclusao
++            for chave in [
++                "tea",
++                "autis",
++                "baixa_visao",
++                "baixa visao",
++                "cegueira",
++                "surdez",
++                "auditiva",
++                "sensorial",
++                "tátil",
++                "tatil",
++                "caa",
++                "comunicação",
++                "comunicacao",
++            ]
++        )
++        precisa_movimento = any(
++            chave in contexto_inclusao
++            for chave in ["fisica", "física", "motora", "motor", "cadeira"]
++        )
++
++        if precisa_sensorial:
++            sufixo_ajuste = " atividade sensorial tátil apoio visual"
++        elif precisa_movimento:
++            sufixo_ajuste = " atividade adaptada coordenação motora"
++        else:
++            sufixo_ajuste = " brincadeira educação infantil -artigo"
++
++        return [
++            f"{termo.strip()}{sufixo_ajuste}"
++            for termo in termos
++            if termo and isinstance(termo, str)
++        ]
++
++
++# --- HOT SPOT F: curadoria de material por vivência ---
++
++
++class InfantilMaterialEstudoStrategy(MaterialEstudoSearchStrategy):
++    """Material da Educação Infantil: brincadeira, vivência e recurso concreto."""
++
++    # HOT SPOT: prompt que extrai o tema da vivência (BNCC Infantil)
++    def get_prompt_extracao(self, texto_atividade: str, contexto_acessibilidade: str) -> str:
++        return f"""
++Você é um educador especialista em Educação Infantil e na BNCC da Educação Infantil.
++Sua missão é ler a vivência ou brincadeira proposta abaixo e extrair o tema central que o educador precisa planejar melhor.
++
++--- CONTEXTO DE ACESSIBILIDADE DA CRIANÇA:
++{contexto_acessibilidade}
++
++--- VIVÊNCIA / ATIVIDADE:
++{texto_atividade}
++
++--- REGRAS DE EXTRAÇÃO:
++1. Identifique o tema central da vivência em linguagem simples (ex.: "cores e texturas", "história de animais", "cantigas de roda").
++2. Relacione o tema a UM dos Campos de Experiência da BNCC da Educação Infantil.
++3. O 'termo_principal' deve ser o tema da vivência, curto e concreto (máximo 6 palavras).
++4. Em 'conceitos_secundarios', liste de 1 a 3 apoios concretos da vivência (ex.: "tinta guache", "caixa de texturas", "música").
++5. Em 'nivel_dificuldade', classifique como "Básico", "Intermediário" ou "Avançado" considerando apenas a faixa etária da Educação Infantil.
++6. Não invente conteúdo que não aparece na vivência.
++
++--- CONTRATO DE RESPOSTA:
++Responda EXCLUSIVAMENTE em JSON válido, sem markdown:
++{{
++    "termo_principal": "tema central da vivência",
++    "conceitos_secundarios": ["apoio concreto 1", "apoio concreto 2"],
++    "nivel_dificuldade": "Básico"
++}}
++"""
++
++    # HOT SPOT: regras determinísticas de palavras da Educação Infantil
++    def construir_especificacao_busca(
++        self,
++        topicos_ia: dict,
++        preferencias_aluno: dict | None = None,
++    ) -> QueryMaterialEstudo:
++        prefs = preferencias_aluno or {}
++        termo_principal = str(topicos_ia.get("termo_principal") or "").strip()
++        secundarios = [
++            str(conceito).strip()
++            for conceito in (topicos_ia.get("conceitos_secundarios") or [])
++            if str(conceito).strip()
++        ]
++
++        # O tema da vivência + o primeiro apoio concreto viram busca exata
++        obrigatorias = [termo_principal, *secundarios[:1]]
++
++        # Foco em vivência lúdica, sem material de exame ou academia
++        reforco = ["atividade lúdica", "educação infantil", "brincadeira"]
++
++        # Perfis que pedem recursos visuais, sensoriais ou táteis mudam o reforço
++        if any(prefs.get(chave) for chave in ("tea", "tdah", "apoio_visual")):
++            reforco = ["atividade lúdica", "apoio visual", "rotina visual"]
++        if any(prefs.get(chave) for chave in ("baixa_visao", "cegueira")):
++            reforco = ["atividade sensorial", "recurso tátil", "educação infantil"]
++        if prefs.get("deficiencia_fisica") or prefs.get("deficiencia_motora"):
++            reforco = ["atividade adaptada", "coordenação motora", "educação infantil"]
++
++        return QueryMaterialEstudo(
++            termo_principal=termo_principal,
++            palavras_obrigatorias=obrigatorias,
++            palavras_excluidas=["enem", "vestibular", "artigo", "tese"],
++            palavras_reforco=reforco,
++            max_resultados=5,
++        )
+diff --git a/frontend/src/contexts/pluginConfig.js b/frontend/src/contexts/pluginConfig.js
+index 9afc579..22c4f66 100644
+--- a/frontend/src/contexts/pluginConfig.js
++++ b/frontend/src/contexts/pluginConfig.js
+@@ -94,6 +94,11 @@ const PLURAIS = {
+   Vínculo: 'Vínculos',
+   Documento: 'Documentos',
+   'Material Acadêmico': 'Materiais Acadêmicos',
++  Criança: 'Crianças',
++  Educador: 'Educadores',
++  'Coordenação Pedagógica': 'Coordenações Pedagógicas',
++  'Campo de Experiência': 'Campos de Experiência',
++  'Material Lúdico': 'Materiais Lúdicos',
+ };
+ 
+ export function plural(termo) {
