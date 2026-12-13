@@ -1,5 +1,8 @@
 // Aba "Tutoria Inclusiva": formulário para assumir tutoria + tabela de tutorados.
+import { usePlugin } from '../../contexts/PluginContext';
+
 export default function TabTutoria({ tutorados, matriculaTutorar, setMatriculaTutorar, onVincularTutor }) {
+  const { vocabulario } = usePlugin();
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
@@ -11,16 +14,16 @@ export default function TabTutoria({ tutorados, matriculaTutorar, setMatriculaTu
         className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow space-y-4 border border-slate-100 dark:border-slate-800"
       >
         <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">
-          Assumir Tutoria de Aluno
+          Assumir Tutoria de {vocabulario.aluno}
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Digite a matrícula do estudante com necessidades educacionais para vinculá-lo ao seu acompanhamento direto.
+          Digite o {vocabulario.vinculo.toLowerCase()} do {vocabulario.aluno.toLowerCase()} com necessidades educacionais para vinculá-lo ao seu acompanhamento direto.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 max-w-xl">
           <input
             type="text"
-            placeholder="Matrícula do Estudante (ex: 20260101)"
+            placeholder={`${vocabulario.vinculo} do ${vocabulario.aluno} (ex: 20260101)`}
             value={matriculaTutorar}
             onChange={(e) => setMatriculaTutorar(e.target.value)}
             className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm flex-1 text-slate-800 dark:text-white focus:outline-purple-500"
@@ -39,8 +42,8 @@ export default function TabTutoria({ tutorados, matriculaTutorar, setMatriculaTu
         <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b dark:border-slate-700">
             <tr>
-              <th className="p-4">Matrícula</th>
-              <th className="p-4">Nome do Aluno Tutorado</th>
+              <th className="p-4">{vocabulario.vinculo}</th>
+              <th className="p-4">Nome do {vocabulario.aluno} Tutorado</th>
               <th className="p-4 text-center">Status de Acompanhamento</th>
             </tr>
           </thead>
@@ -48,7 +51,7 @@ export default function TabTutoria({ tutorados, matriculaTutorar, setMatriculaTu
             {tutorados.length === 0 ? (
               <tr>
                 <td colSpan="3" className="p-6 text-center text-slate-400">
-                  Você ainda não assumiu a tutoria de nenhum aluno.
+                  Você ainda não assumiu a tutoria de nenhum {vocabulario.aluno.toLowerCase()}.
                 </td>
               </tr>
             ) : (

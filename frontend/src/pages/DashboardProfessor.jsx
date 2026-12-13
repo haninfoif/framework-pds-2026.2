@@ -8,11 +8,13 @@ import { encerrarSessao } from '../utils/sessao';
 import TabVisaoGeral from '../components/professor/TabVisaoGeral';
 import TabAlunos from '../components/professor/TabAlunos';
 import TabDocumentos from '../components/professor/TabDocumentos';
+import { usePlugin } from '../contexts/PluginContext';
 
 // Página do painel do professor: concentra apenas o estado, a carga de dados e os
 // handlers de negócio. A renderização foi decomposta nas abas de components/professor.
 export default function DashboardProfessor() {
   const navigate = useNavigate();
+  const { classes, vocabulario, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Dados do usuário logado
@@ -169,19 +171,24 @@ export default function DashboardProfessor() {
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
-    { id: 'alunos', label: `Meus Alunos & Disciplinas (${matriculas.length})`, ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
-    { id: 'documentos', label: 'Documentos & Laudos Inclusivos', ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
+    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
+    { id: 'alunos', label: `Meus ${plural(vocabulario.aluno)} & ${plural(vocabulario.disciplina)} (${matriculas.length})`, ativo: classes.bordaAtiva },
+    { id: 'documentos', label: `${plural(vocabulario.documento)} & Laudos Inclusivos`, ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
   ];
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
       {/* Header */}
-      <header className="bg-blue-900 dark:bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800">
+      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
         <div>
-          <h1 className="text-xl font-bold">SAEI — Painel do Professor</h1>
-          <p className="text-xs text-blue-200 dark:text-slate-400">
-            {usuario ? `Docente: ${usuario.nome}` : 'Gestão Pedagógica e Material Didático Inclusivo'}
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold">SAEI — Painel do {vocabulario.professor}</h1>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
+              {vocabulario.nivel}
+            </span>
+          </div>
+          <p className={`text-xs ${classes.headerSubtitulo}`}>
+            {usuario ? `${vocabulario.professor}: ${usuario.nome}` : 'Gestão Pedagógica e Material Didático Inclusivo'}
           </p>
         </div>
         <div className="flex items-center space-x-3">

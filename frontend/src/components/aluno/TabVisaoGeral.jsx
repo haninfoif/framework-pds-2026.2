@@ -1,18 +1,21 @@
 // Aba "Visão Geral" do aluno: resumo de matrículas, disciplinas e situação
 // das preferências de aprendizagem, com atalho para os documentos de cada matrícula.
+import { usePlugin } from '../../contexts/PluginContext';
+
 export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
+  const { vocabulario, plural } = usePlugin();
   const disciplinasUnicas = Array.from(new Set(matriculas.map((m) => m.disciplina.codigo)));
   const comPreferencia = matriculas.filter((m) => (m.preferencias_do_aluno || '').trim() !== '');
 
   const cartoes = [
     {
-      rotulo: 'Minhas Matrículas',
+      rotulo: `Minhas ${plural(vocabulario.vinculo)}`,
       valor: matriculas.length,
       cor: 'text-blue-600 dark:text-blue-400',
       fundo: 'bg-blue-50 dark:bg-blue-950/40',
     },
     {
-      rotulo: 'Disciplinas',
+      rotulo: plural(vocabulario.disciplina),
       valor: disciplinasUnicas.length,
       cor: 'text-emerald-600 dark:text-emerald-400',
       fundo: 'bg-emerald-50 dark:bg-emerald-950/40',
@@ -30,7 +33,7 @@ export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
       <div>
         <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Minha Jornada</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Disciplinas, materiais e adaptações do seu aprendizado
+          {plural(vocabulario.disciplina)}, {plural(vocabulario.documento).toLowerCase()} e adaptações do seu aprendizado
         </p>
       </div>
 
@@ -50,8 +53,8 @@ export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
       {/* Lista de matrículas */}
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow border border-slate-100 dark:border-slate-800 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="font-bold text-slate-800 dark:text-white">Minhas Disciplinas</h3>
-          <p className="text-xs text-slate-400">Cada disciplina tem um professor responsável</p>
+          <h3 className="font-bold text-slate-800 dark:text-white">Meus {plural(vocabulario.disciplina)}</h3>
+          <p className="text-xs text-slate-400">Cada {vocabulario.disciplina.toLowerCase()} tem um {vocabulario.professor.toLowerCase()} responsável</p>
         </div>
 
         <ul className="divide-y dark:divide-slate-800">
@@ -65,7 +68,7 @@ export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
                   {m.disciplina.nome}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Professor(a): {m.professor.nome} · {m.professor.email}
+                  {vocabulario.professor}: {m.professor.nome} · {m.professor.email}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {(m.preferencias_do_aluno || '').trim() !== ''
@@ -77,7 +80,7 @@ export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
                 onClick={() => onVerDocumentos(m)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm"
               >
-                Ver Documentos
+                Ver {plural(vocabulario.documento)}
               </button>
             </li>
           ))}

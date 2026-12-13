@@ -51,6 +51,10 @@ class MedioConfig(NivelEnsinoConfig):
         )
 
     @property
+    def tema(self) -> str:
+        return "blue"
+
+    @property
     def flags(self) -> FlagsNivel:
         return FlagsNivel(
             tutor_exclusivo_aluno=True,

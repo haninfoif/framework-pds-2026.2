@@ -13,11 +13,13 @@ import TabMatriculas from '../components/coordenador/TabMatriculas';
 import ModalEditarDisciplina from '../components/coordenador/ModalEditarDisciplina';
 import ModalMudarProfessor from '../components/coordenador/ModalMudarProfessor';
 import ModalDocumentosMatricula from '../components/coordenador/ModalDocumentosMatricula';
+import { usePlugin } from '../contexts/PluginContext';
 
 // Página do painel da coordenação: concentra apenas o estado, a carga de dados e os
 // handlers de negócio. A renderização foi decomposta nas abas/modais de components/coordenador.
 export default function DashboardCoordenador() {
   const navigate = useNavigate();
+  const { classes, vocabulario, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Estados com dados reais do banco
@@ -248,27 +250,32 @@ export default function DashboardCoordenador() {
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
+    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
     { id: 'tutoria', label: `Tutoria Inclusiva (${tutorados.length})`, ativo: 'border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400' },
-    { id: 'disciplinas', label: `Disciplinas (${disciplinas.length})`, ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
-    { id: 'professores', label: `Professores (${professores.length})`, ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
-    { id: 'matriculas', label: `Matrículas & Documentos (${matriculas.length})`, ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
+    { id: 'disciplinas', label: `${plural(vocabulario.disciplina)} (${disciplinas.length})`, ativo: classes.bordaAtiva },
+    { id: 'professores', label: `${plural(vocabulario.professor)} (${professores.length})`, ativo: classes.bordaAtiva },
+    { id: 'matriculas', label: `${plural(vocabulario.vinculo)} & ${plural(vocabulario.documento)} (${matriculas.length})`, ativo: classes.bordaAtiva },
   ];
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
       {/* Header */}
-      <header className="bg-blue-900 dark:bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800">
+      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
         <div>
-          <h1 className="text-xl font-bold">SAEI — Painel da Coordenação Pedagógica</h1>
-          <p className="text-xs text-blue-200 dark:text-slate-400">Gestão Inclusiva e Acompanhamento</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold">SAEI — Painel da {vocabulario.coordenador}</h1>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
+              {vocabulario.nivel}
+            </span>
+          </div>
+          <p className={`text-xs ${classes.headerSubtitulo}`}>Gestão Inclusiva e Acompanhamento</p>
         </div>
         <div className="flex items-center space-x-3">
           {/* Seletor de Tema Sol e Lua */}
           <ThemeToggle isDarkMode={isDarkMode} setTheme={setTheme} variant="dashboard" />
           <button
             onClick={carregarDadosDoBanco}
-            className="text-xs bg-blue-800 hover:bg-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-2 rounded-lg transition border border-blue-600 dark:border-slate-700 font-semibold"
+            className={`text-xs ${classes.botaoPrimario} px-3 py-2 rounded-lg transition font-semibold opacity-90 hover:opacity-100`}
           >
             🔄 Atualizar
           </button>

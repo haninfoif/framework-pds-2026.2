@@ -50,6 +50,10 @@ class SuperiorConfig(NivelEnsinoConfig):
         )
 
     @property
+    def tema(self) -> str:
+        return "indigo"
+
+    @property
     def flags(self) -> FlagsNivel:
         return FlagsNivel(
             tutor_exclusivo_aluno=True,

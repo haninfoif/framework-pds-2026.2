@@ -1,4 +1,5 @@
 import ListaDocumentos from '../ListaDocumentos';
+import { usePlugin } from '../../contexts/PluginContext';
 
 // Aba "Documentos & Laudos Inclusivos": seletor de matrícula, upload e listas divididas.
 export default function TabDocumentos({
@@ -14,12 +15,13 @@ export default function TabDocumentos({
   onDownload,
   onDeletar,
 }) {
+  const { vocabulario, plural } = usePlugin();
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
-            Documentos e Atividades por Matrícula
+            {plural(vocabulario.documento)} e Atividades por {vocabulario.vinculo}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Gerencie laudos médicos, atividades adaptadas e planos de aula
@@ -28,7 +30,7 @@ export default function TabDocumentos({
 
         {matriculas.length > 0 && (
           <div className="flex items-center space-x-2">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">Matrícula/Aluno:</label>
+            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">{vocabulario.vinculo}/{vocabulario.aluno}:</label>
             <select
               value={matriculaSelecionada ? matriculaSelecionada.id : ''}
               onChange={(e) => onSelectMatricula(Number(e.target.value))}
@@ -47,12 +49,12 @@ export default function TabDocumentos({
       {matriculaSelecionada && (
         <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl p-4 flex flex-wrap justify-between items-center text-sm">
           <div>
-            <span className="text-emerald-800 dark:text-emerald-300 font-bold">Aluno:</span>{' '}
+            <span className="text-emerald-800 dark:text-emerald-300 font-bold">{vocabulario.aluno}:</span>{' '}
             <span className="text-slate-800 dark:text-white font-medium">{matriculaSelecionada.aluno.nome}</span>{' '}
             <span className="text-xs text-slate-500 font-mono">({matriculaSelecionada.aluno.matricula})</span>
           </div>
           <div>
-            <span className="text-emerald-800 dark:text-emerald-300 font-bold">Disciplina:</span>{' '}
+            <span className="text-emerald-800 dark:text-emerald-300 font-bold">{vocabulario.disciplina}:</span>{' '}
             <span className="text-slate-800 dark:text-white font-medium">
               {matriculaSelecionada.disciplina.codigo} — {matriculaSelecionada.disciplina.nome}
             </span>
@@ -67,7 +69,7 @@ export default function TabDocumentos({
           className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow space-y-4 border border-slate-100 dark:border-slate-800"
         >
           <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">
-            Enviar Novo Documento para o Aluno
+            Enviar Novo {vocabulario.documento} para o {vocabulario.aluno}
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -127,16 +129,16 @@ export default function TabDocumentos({
 
       {/* Listas Divididas (Aluno vs Professor) */}
       {loadingDocs ? (
-        <p className="text-center py-6 text-slate-400 animate-pulse">Carregando anexos da matrícula...</p>
+        <p className="text-center py-6 text-slate-400 animate-pulse">Carregando anexos do {vocabulario.vinculo.toLowerCase()}...</p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* 1. DOCUMENTOS ENVIADOS PELO ALUNO */}
           <ListaDocumentos
             variante="painel"
             cor="blue"
-            titulo="Enviados pelo Aluno"
+            titulo={`Enviados pelo ${vocabulario.aluno}`}
             legenda="Laudos e Entregas"
-            vazioTexto="Nenhum anexo enviado pelo aluno."
+            vazioTexto={`Nenhum anexo enviado pelo ${vocabulario.aluno.toLowerCase()}.`}
             documentos={documentosMatricula.enviados_pelo_aluno}
             onDownload={onDownload}
             perfil="PROFESSOR"
@@ -148,7 +150,7 @@ export default function TabDocumentos({
             cor="emerald"
             titulo="Enviados por Você"
             legenda="Planos e Materiais"
-            vazioTexto="Você ainda não anexou materiais para este aluno."
+            vazioTexto={`Você ainda não anexou materiais para este vínculo de ${vocabulario.aluno.toLowerCase()}.`}
             documentos={documentosMatricula.enviados_pelo_professor}
             onDownload={onDownload}
             onDelete={onDeletar}

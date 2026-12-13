@@ -172,7 +172,10 @@ class IAService:
         self.policy.exigir_acesso_material_estudo(usuario_logado)
 
         strategy = self.plugin.material_estudo_strategy
-        prefs = self._normalizar_preferencias(preferencias)
+        # [FROZEN] Diagnósticos podem estar só no laudo: normaliza laudo + preferências juntos
+        prefs = self._normalizar_preferencias(
+            f"{contexto_acessibilidade} {preferencias or ''}"
+        )
         contexto = self._texto_ou_padrao(
             contexto_acessibilidade, "Nenhum laudo ou preferência registrada."
         )

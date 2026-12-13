@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react';
 import api from '../services/api';
 import Popover from './Popover';
-
-const PAPEIS = {
-  ALUNO: 'Aluno',
-  PROFESSOR: 'Professor',
-  COORDENADOR: 'Coordenador',
-};
+import { usePlugin } from '../contexts/PluginContext';
 
 // Mostra quem enviou o documento; ao clicar, busca o perfil público
 // (GET /auth/{user_id}) e apresenta num popover com nome, papel e foto.
 export default function PerfilRemetente({ remetente, className = '' }) {
+  const { vocabulario } = usePlugin();
+  const papeis = {
+    ALUNO: vocabulario.aluno,
+    PROFESSOR: vocabulario.professor,
+    COORDENADOR: vocabulario.coordenador,
+  };
   const [rect, setRect] = useState(null);
   const [perfil, setPerfil] = useState(null);
   const [carregando, setCarregando] = useState(false);
@@ -60,7 +61,7 @@ export default function PerfilRemetente({ remetente, className = '' }) {
               </span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-800 dark:text-white truncate">{perfil.nome}</p>
-                <p className="text-[11px] text-slate-400">{PAPEIS[perfil.role] || perfil.role}</p>
+                <p className="text-[11px] text-slate-400">{papeis[perfil.role] || perfil.role}</p>
               </div>
             </div>
           ) : (

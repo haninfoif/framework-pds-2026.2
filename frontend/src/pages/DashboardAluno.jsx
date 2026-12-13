@@ -8,11 +8,13 @@ import { encerrarSessao } from '../utils/sessao';
 import TabVisaoGeral from '../components/aluno/TabVisaoGeral';
 import TabDocumentos from '../components/aluno/TabDocumentos';
 import TabPreferencias from '../components/aluno/TabPreferencias';
+import { usePlugin } from '../contexts/PluginContext';
 
 // Página do painel do aluno: concentra apenas o estado, a carga de dados e os
 // handlers de negócio. A renderização foi decomposta nas abas de components/aluno.
 export default function DashboardAluno() {
   const navigate = useNavigate();
+  const { classes, vocabulario, flags, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Dados do usuário logado
@@ -213,19 +215,26 @@ export default function DashboardAluno() {
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400' },
-    { id: 'documentos', label: 'Documentos & Atividades', ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
-    { id: 'preferencias', label: 'Minhas Preferências de Aprendizagem', ativo: 'border-violet-600 text-violet-600 dark:border-violet-400 dark:text-violet-400' },
+    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
+    { id: 'documentos', label: `${plural(vocabulario.documento)} & Atividades`, ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
+    ...(flags.preferencias_editaveis_pelo_aluno
+      ? [{ id: 'preferencias', label: 'Minhas Preferências de Aprendizagem', ativo: 'border-violet-600 text-violet-600 dark:border-violet-400 dark:text-violet-400' }]
+      : []),
   ];
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
       {/* Header */}
-      <header className="bg-blue-900 dark:bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800">
+      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
         <div>
-          <h1 className="text-xl font-bold">SAEI — Painel do Aluno</h1>
-          <p className="text-xs text-blue-200 dark:text-slate-400">
-            {usuario ? `Estudante: ${usuario.nome}` : 'Minha jornada de aprendizagem inclusiva'}
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold">SAEI — Painel do {vocabulario.aluno}</h1>
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
+              {vocabulario.nivel}
+            </span>
+          </div>
+          <p className={`text-xs ${classes.headerSubtitulo}`}>
+            {usuario ? `${vocabulario.aluno}: ${usuario.nome}` : 'Minha jornada de aprendizagem inclusiva'}
           </p>
         </div>
         <div className="flex items-center space-x-3">
@@ -262,7 +271,7 @@ export default function DashboardAluno() {
       <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
         {loading && (
           <div className="bg-white dark:bg-slate-900 rounded-xl p-8 text-center text-slate-500 dark:text-slate-400 shadow">
-            <p className="animate-pulse font-medium">Buscando suas disciplinas no servidor...</p>
+            <p className="animate-pulse font-medium">Buscando seus {plural(vocabulario.disciplina).toLowerCase()} no servidor...</p>
           </div>
         )}
 
@@ -275,10 +284,10 @@ export default function DashboardAluno() {
         {!loading && matriculas.length === 0 && !erro && (
           <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center">
             <p className="text-lg font-bold text-slate-700 dark:text-slate-200">
-              Você ainda não está vinculado a nenhuma disciplina
+              Você ainda não possui vínculo com {vocabulario.disciplina.toLowerCase()}
             </p>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-              Assim que a coordenação registrar sua matrícula, suas disciplinas e documentos aparecem aqui.
+              Assim que a {vocabulario.coordenador.toLowerCase()} registrar seu {vocabulario.vinculo.toLowerCase()}, seus {plural(vocabulario.disciplina).toLowerCase()} e {plural(vocabulario.documento).toLowerCase()} aparecem aqui.
             </p>
           </div>
         )}
@@ -314,6 +323,7 @@ export default function DashboardAluno() {
             onSalvar={salvarPreferencia}
             salvandoId={salvandoPref}
             salvoId={prefSalva}
+            somenteLeitura={!flags.preferencias_editaveis_pelo_aluno}
           />
         )}
       </main>

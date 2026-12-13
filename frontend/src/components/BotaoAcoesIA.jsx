@@ -5,8 +5,10 @@ import ModalTutorIA from './ModalTutorIA';
 import ModalAdaptarMaterial from './ModalAdaptarMaterial';
 import ModalAcessibilidade from './ModalAcessibilidade';
 import ModalMaterialEstudo from './ModalMaterialEstudo';
+import { usePlugin } from '../contexts/PluginContext';
 
 export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUNO' }) {
+  const { flags } = usePlugin();
   const [rect, setRect] = useState(null);
   const [resumoAberto, setResumoAberto] = useState(false);
   const [tutorAberto, setTutorAberto] = useState(false);
@@ -26,9 +28,14 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
   // Curadoria de material de estudo: recurso exclusivo do aluno em atividades
   const podeBuscarMaterial = perfil === 'ALUNO' && documento.tipo === 'ATIVIDADE';
 
+  // O Tutor aparece só para o aluno quando a flag tutor_exclusivo_aluno está ligada;
+  // caso contrário (flag = false), também aparece para professor e coordenação.
+  const tutorDisponivel =
+    documento.tipo === 'ATIVIDADE' && (!flags.tutor_exclusivo_aluno || perfil === 'ALUNO');
+
   // Monta as ações disponíveis (se for ATIVIDADE, destaca o Tutor de Estudos)
   const acoes = [
-    ...(documento.tipo === 'ATIVIDADE'
+    ...(tutorDisponivel
       ? [
           {
             id: 'tutor',
@@ -93,7 +100,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
         className={`inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white font-semibold transition shadow-sm ${className}`}
       >
         <span aria-hidden="true">✨</span>
-        <span>{documento.tipo === 'ATIVIDADE' ? 'Estudar com o Tutor' : 'IA'}</span>
+        <span>{tutorDisponivel ? 'Estudar com o Tutor' : 'IA'}</span>
       </button>
 
       {rect && (

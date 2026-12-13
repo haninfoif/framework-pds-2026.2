@@ -3,9 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import useTheme from '../hooks/useTheme';
 import ThemeToggle from '../components/ThemeToggle';
+import { usePlugin } from '../contexts/PluginContext';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { classes, vocabulario } = usePlugin();
   const [identificador, setIdentificador] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -68,8 +70,11 @@ export default function Login() {
       {/* Cartão de Login */}
       <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 p-8 shadow-xl border border-slate-100 dark:border-slate-800 transition-colors duration-300">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-extrabold text-blue-900 dark:text-blue-400">SAEI</h1>
+          <h1 className={`text-3xl font-extrabold ${classes.logo}`}>SAEI</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sistema de Apoio à Educação Inclusiva</p>
+          <span className={`mt-2 inline-block rounded-full border px-3 py-0.5 text-xs font-semibold ${classes.badgeNivel}`}>
+            {vocabulario.nivel}
+          </span>
         </div>
 
         {/* Mensagem de Erro */}
@@ -83,12 +88,12 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-              E-mail ou Matrícula
+              E-mail ou {vocabulario.vinculo}
             </label>
             <input
               type="text"
               required
-              placeholder="Digite seu e-mail ou matrícula"
+              placeholder={`Digite seu e-mail ou ${vocabulario.vinculo.toLowerCase()}`}
               value={identificador}
               onChange={(e) => setIdentificador(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-sm text-slate-800 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -133,7 +138,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 px-4 py-2.5 font-semibold text-white transition disabled:opacity-50"
+            className={`w-full rounded-lg px-4 py-2.5 font-semibold transition disabled:opacity-50 ${classes.botaoPrimario}`}
           >
             {loading ? 'Entrando...' : 'Entrar no Sistema'}
           </button>
@@ -141,7 +146,7 @@ export default function Login() {
 
         <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
           Ainda não tem conta?{' '}
-          <Link to="/cadastro" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+          <Link to="/cadastro" className={`font-semibold hover:underline ${classes.acento}`}>
             Cadastre-se
           </Link>
         </p>

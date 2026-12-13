@@ -1,16 +1,19 @@
 // Aba "Meus Alunos & Disciplinas": tabela das matrículas sob docência do professor.
+import { usePlugin } from '../../contexts/PluginContext';
+
 export default function TabAlunos({ matriculas, onVerDocumentos }) {
+  const { vocabulario, plural } = usePlugin();
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Alunos e Disciplinas Vinculadas</h2>
+      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{plural(vocabulario.aluno)} e {plural(vocabulario.disciplina)} Vinculados</h2>
 
       <div className="bg-white dark:bg-slate-900 rounded-xl shadow overflow-hidden border border-slate-100 dark:border-slate-800">
         <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
           <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b dark:border-slate-700">
             <tr>
-              <th className="p-4">Estudante</th>
-              <th className="p-4">Matrícula</th>
-              <th className="p-4">Disciplina</th>
+              <th className="p-4">{vocabulario.aluno}</th>
+              <th className="p-4">{vocabulario.vinculo}</th>
+              <th className="p-4">{vocabulario.disciplina}</th>
               <th className="p-4 text-center">Ações</th>
             </tr>
           </thead>
@@ -18,7 +21,7 @@ export default function TabAlunos({ matriculas, onVerDocumentos }) {
             {matriculas.length === 0 ? (
               <tr>
                 <td colSpan="4" className="p-6 text-center text-slate-400">
-                  Nenhum aluno vinculado às suas disciplinas no momento.
+                  Nenhum vínculo de {vocabulario.aluno.toLowerCase()} aos seus {plural(vocabulario.disciplina).toLowerCase()} no momento.
                 </td>
               </tr>
             ) : (

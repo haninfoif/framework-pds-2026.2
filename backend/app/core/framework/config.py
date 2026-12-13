@@ -63,12 +63,18 @@ class NivelEnsinoConfig(ABC):
     def flags(self) -> FlagsNivel:
         return FlagsNivel()
 
+    @property
+    def tema(self) -> str:
+        """Tema visual do front (classe do dicionário TEMAS). Padrão: azul."""
+        return "blue"
+
     # FROZEN SPOT: o formato do manifesto entregue ao front-end é do framework;
-    # o plugin só preenche o conteúdo (vocabulário e flags).
+    # o plugin só preenche o conteúdo (vocabulário, flags e tema).
     def manifesto(self) -> dict[str, Any]:
         return {
             "slug": self.slug,
             "nome": self.nome,
             "vocabulario": asdict(self.vocabulario),
             "flags": asdict(self.flags),
+            "tema": self.tema,
         }

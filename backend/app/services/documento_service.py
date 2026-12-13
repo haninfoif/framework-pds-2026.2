@@ -187,6 +187,9 @@ class DocumentoService:
     # FROZEN SPOT: Template Method da tutoria. O passo a passo é sempre o mesmo;
     # o IAService aplica as travas e o plugin decide como o prompt é escrito.
     def gerar_tutoria_documento(self, documento_id: int, usuario_logado: Usuario) -> TutorAlunoResponse:
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_tutoria(usuario_logado)
+
         # [FROZEN] Confere se o documento da atividade existe no banco
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
@@ -219,7 +222,8 @@ class DocumentoService:
     # --- 7. ADAPTAÇÃO INTELIGENTE DE MATERIAIS (VISÃO DO PROFESSOR E COORDENADOR) ---
     # FROZEN SPOT: permissão, PDF e laudos fixos; o plugin define as diretrizes e o foco.
     def gerar_adaptacao_documento(self, documento_id: int, usuario_logado: Usuario) -> IAAdaptacaoInternal:
-        # FROZEN: a permissão (professor/coordenador) é validada no IAService
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_adaptacao(usuario_logado)
 
         # Confere se o documento (plano de aula ou atividade) existe no banco
         documento = self.documento_repo.buscar_por_id(documento_id)
@@ -253,6 +257,9 @@ class DocumentoService:
     def gerar_material_estudo(
         self, documento_id: int, usuario_logado: Usuario
     ) -> MaterialEstudoResponse:
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF ou varredura de laudos
+        self.ia_service.policy.exigir_acesso_material_estudo(usuario_logado)
+
         documento = self.documento_repo.buscar_por_id(documento_id)
         if not documento:
             raise RecursoNaoEncontradoError("Atividade não encontrada.")
@@ -293,7 +300,8 @@ class DocumentoService:
         Extrai o texto de um documento PDF cadastrado e executa a avaliação de acessibilidade DUA.
         Exclusivo para PROFESSOR e COORDENADOR.
         """
-        # Permissão (professor/coordenador) validada no IAService.
+        # [POLICY] Fail-fast: autoriza antes de qualquer I/O de PDF
+        self.ia_service.policy.exigir_acesso_acessibilidade(current_user)
 
         # 1. Busca o documento no banco de dados usando o repositório correto
         documento = self.documento_repo.buscar_por_id(documento_id)
