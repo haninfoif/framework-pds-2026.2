@@ -202,6 +202,11 @@ class _InfantilAdaptacaoBase(BaseAdaptacaoStrategy):
         return f"""Você é um especialista em Educação Infantil inclusiva e Desenho Universal de Aprendizagem (DUA).
 Sua missão é adaptar a vivência ou o plano abaixo para uma criança que precisa de apoios específicos.
 
+CONTEXTO INSTITUCIONAL:
+Este sistema atende crianças da EDUCAÇÃO INFANTIL (creche e pré-escola, 0 a 5 anos).
+Fundamente a justificativa na BNCC da Educação Infantil (Campos de Experiência e Direitos de Aprendizagem), na LBI (Lei 13.146/2015) e na Política Nacional de Educação Especial na Perspectiva da Educação Inclusiva.
+NUNCA cite Ensino Médio, Ensino Fundamental, escola regular, série, bimestre, prova, nota ou retenção. A referência é sempre a vivência, o Campo de Experiência e o parecer descritivo.
+
 REGRAS DE OURO (REJEIÇÃO DE ALUCINAÇÃO):
 1. ESTRITAMENTE BASEADO NO TEXTO: É PROIBIDO inventar vivências, temas, músicas ou brincadeiras que não estejam expressamente escritos no documento original.
 2. ANCORAGEM: Toda mudança sugerida deve citar a parte exata do texto que está sendo alterada (ex: "Na vivência 'Caixa de Texturas'...", "No campo 'Traços, sons, cores e formas'...").
@@ -287,6 +292,9 @@ class InfantilAcessibilidadeRubrica(AcessibilidadeRubricaStrategy):
         return f"""
 Você é um especialista em Educação Infantil, Desenho Universal para a Aprendizagem (DUA) e acessibilidade.
 Sua missão é analisar o texto do material fornecido e avaliar o quanto ele acolhe uma criança pequena, sem depender de laudos específicos.
+
+O material analisado pertence à EDUCAÇÃO INFANTIL (creche e pré-escola, 0 a 5 anos).
+NUNCA cite Ensino Médio, Ensino Fundamental, escola regular, série, prova, nota ou BNCC das etapas escolares; use a BNCC da Educação Infantil, os Campos de Experiência e a avaliação descritiva.
 
 --- MATERIAL PARA ANÁLISE:
 \"\"\"
