@@ -12,6 +12,12 @@ def _carregar_ensino_medio() -> NivelEnsinoPlugin:
     return ENSINO_MEDIO_PLUGIN
 
 
+def _carregar_ensino_infantil() -> NivelEnsinoPlugin:
+    from app.plugins.ensino_infantil import ENSINO_INFANTIL_PLUGIN
+
+    return ENSINO_INFANTIL_PLUGIN
+
+
 def _carregar_ensino_superior() -> NivelEnsinoPlugin:
     from app.plugins.ensino_superior import ENSINO_SUPERIOR_PLUGIN
 
@@ -21,7 +27,7 @@ def _carregar_ensino_superior() -> NivelEnsinoPlugin:
 # Nome do plugin (valor de SAEI_PLUGIN) -> fábrica da instância.
 PLUGINS_DISPONIVEIS = {
     "ENSINO_MEDIO": _carregar_ensino_medio,
-    # "ENSINO_INFANTIL": _carregar_ensino_infantil,  # TODO: implementar o plugin
+    "ENSINO_INFANTIL": _carregar_ensino_infantil,
     "ENSINO_SUPERIOR": _carregar_ensino_superior,
 }
 

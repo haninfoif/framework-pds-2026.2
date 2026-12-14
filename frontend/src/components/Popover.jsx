@@ -36,7 +36,7 @@ export default function Popover({ rect, ancoraRef, onFechar, largura = 250, chil
     <div
       ref={ref}
       style={estilo}
-      className="fixed z-50 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl p-2 text-left"
+      className="fixed z-50 rounded-[var(--raio-card)] border border-[var(--borda)] bg-[var(--superficie)] p-2 text-left shadow-xl"
     >
       {children}
     </div>

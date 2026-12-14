@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import useTheme from '../hooks/useTheme';
-import ThemeToggle from '../components/ThemeToggle';
+import AppShell from '../components/layout/AppShell';
 import { baixarDocumento } from '../utils/documentos';
 import { encerrarSessao } from '../utils/sessao';
 import TabVisaoGeral from '../components/coordenador/TabVisaoGeral';
@@ -19,7 +18,7 @@ import { usePlugin } from '../contexts/PluginContext';
 // handlers de negócio. A renderização foi decomposta nas abas/modais de components/coordenador.
 export default function DashboardCoordenador() {
   const navigate = useNavigate();
-  const { classes, vocabulario, plural } = usePlugin();
+  const { vocabulario, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Estados com dados reais do banco
@@ -29,7 +28,6 @@ export default function DashboardCoordenador() {
   const [tutorados, setTutorados] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState('');
-  const { isDarkMode, setTheme } = useTheme();
 
   // Formulários de cadastro
   const [novaDisciplina, setNovaDisciplina] = useState({ nome: '', codigo: '' });
@@ -250,75 +248,34 @@ export default function DashboardCoordenador() {
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
-    { id: 'tutoria', label: `Tutoria Inclusiva (${tutorados.length})`, ativo: 'border-purple-600 text-purple-600 dark:border-purple-400 dark:text-purple-400' },
-    { id: 'disciplinas', label: `${plural(vocabulario.disciplina)} (${disciplinas.length})`, ativo: classes.bordaAtiva },
-    { id: 'professores', label: `${plural(vocabulario.professor)} (${professores.length})`, ativo: classes.bordaAtiva },
-    { id: 'matriculas', label: `${plural(vocabulario.vinculo)} & ${plural(vocabulario.documento)} (${matriculas.length})`, ativo: classes.bordaAtiva },
+    { id: 'overview', label: 'Visão geral' },
+    { id: 'tutoria', label: `Tutoria (${tutorados.length})` },
+    { id: 'disciplinas', label: `${plural(vocabulario.disciplina)} (${disciplinas.length})` },
+    { id: 'professores', label: `${plural(vocabulario.professor)} (${professores.length})` },
+    { id: 'matriculas', label: `${plural(vocabulario.vinculo)} (${matriculas.length})` },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
-      {/* Header */}
-      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold">SAEI — Painel da {vocabulario.coordenador}</h1>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
-              {vocabulario.nivel}
-            </span>
-          </div>
-          <p className={`text-xs ${classes.headerSubtitulo}`}>Gestão Inclusiva e Acompanhamento</p>
+    <AppShell
+      titulo="Painel de gestão"
+      subtitulo={`Gestão inclusiva e acompanhamento · ${vocabulario.coordenador}`}
+      abas={abas}
+      activeTab={activeTab}
+      onTab={setActiveTab}
+      onLogout={handleLogout}
+      onAtualizar={carregarDadosDoBanco}
+    >
+      {loading && (
+        <div className="cartao p-8 text-center">
+          <p className="animate-pulse text-sm font-medium text-[var(--texto-fraco)]">Carregando dados...</p>
         </div>
-        <div className="flex items-center space-x-3">
-          {/* Seletor de Tema Sol e Lua */}
-          <ThemeToggle isDarkMode={isDarkMode} setTheme={setTheme} variant="dashboard" />
-          <button
-            onClick={carregarDadosDoBanco}
-            className={`text-xs ${classes.botaoPrimario} px-3 py-2 rounded-lg transition font-semibold opacity-90 hover:opacity-100`}
-          >
-            🔄 Atualizar
-          </button>
-          <button
-            onClick={handleLogout}
-            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow"
-          >
-            Sair
-          </button>
+      )}
+
+      {erro && !loading && (
+        <div className="mb-6 rounded-[var(--raio-card)] border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {erro}
         </div>
-      </header>
-
-      {/* Navegação por Abas */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 pt-4 transition-colors">
-        <nav className="flex space-x-6 overflow-x-auto">
-          {abas.map((aba) => (
-            <button
-              key={aba.id}
-              onClick={() => setActiveTab(aba.id)}
-              className={`pb-3 font-semibold text-sm border-b-2 transition whitespace-nowrap ${
-                activeTab === aba.id
-                  ? aba.ativo
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              {aba.label}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
-        {loading && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-8 text-center text-slate-500 dark:text-slate-400 shadow">
-            <p className="animate-pulse font-medium">Carregando dados...</p>
-          </div>
-        )}
-
-        {erro && !loading && (
-          <div className="mb-6 rounded-lg bg-red-50 dark:bg-red-950/50 p-4 text-sm text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900">
-            {erro}
-          </div>
-        )}
+      )}
 
         {/* 1. ABA VISÃO GERAL */}
         {!loading && activeTab === 'overview' && (
@@ -369,7 +326,6 @@ export default function DashboardCoordenador() {
             onDeletarMatricula={handleDeletarMatricula}
           />
         )}
-      </main>
 
       {/* MODAL 1: EDITAR NOME DE DISCIPLINA */}
       {disciplinaEditando && (
@@ -405,6 +361,6 @@ export default function DashboardCoordenador() {
           onDeletar={handleDeletarDocumento}
         />
       )}
-    </div>
+    </AppShell>
   );
 }

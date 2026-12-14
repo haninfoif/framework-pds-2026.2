@@ -1,28 +1,29 @@
-// Aba "Visão Geral" do painel da coordenação: cartões de indicadores gerais.
+// Aba "Visão geral" do painel da coordenação: cartões de indicadores gerais.
 import { usePlugin } from '../../contexts/PluginContext';
 
 export default function TabVisaoGeral({ tutorados, disciplinas, professores, matriculas }) {
   const { vocabulario, plural } = usePlugin();
+  const indicadores = [
+    { rotulo: `${plural(vocabulario.aluno)} em tutoria`, valor: tutorados.length },
+    { rotulo: `${plural(vocabulario.disciplina)} cadastrados`, valor: disciplinas.length },
+    { rotulo: `${plural(vocabulario.professor)} registrados`, valor: professores.length },
+    { rotulo: `${plural(vocabulario.vinculo)} em andamento`, valor: matriculas.length },
+  ];
+
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Painel Geral de Indicadores</h2>
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow border-l-4 border-purple-500 border border-slate-100 dark:border-slate-800">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Meus {plural(vocabulario.aluno)} Tutorados</p>
-          <p className="text-3xl font-extrabold text-slate-800 dark:text-white mt-2">{tutorados.length}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow border-l-4 border-blue-500 border border-slate-100 dark:border-slate-800">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{plural(vocabulario.disciplina)} Cadastrados</p>
-          <p className="text-3xl font-extrabold text-slate-800 dark:text-white mt-2">{disciplinas.length}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow border-l-4 border-indigo-500 border border-slate-100 dark:border-slate-800">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{plural(vocabulario.professor)} Registrados</p>
-          <p className="text-3xl font-extrabold text-slate-800 dark:text-white mt-2">{professores.length}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl shadow border-l-4 border-green-500 border border-slate-100 dark:border-slate-800">
-          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{plural(vocabulario.vinculo)} Ativos</p>
-          <p className="text-3xl font-extrabold text-slate-800 dark:text-white mt-2">{matriculas.length}</p>
-        </div>
+      <header>
+        <h2 className="titulo-secao">Painel de indicadores</h2>
+        <p className="subtitulo mt-1">Resumo geral dos vínculos acompanhados pela {vocabulario.coordenador.toLowerCase()}</p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {indicadores.map((item) => (
+          <div key={item.rotulo} className="cartao border-l-4 border-l-[var(--acento)] p-5">
+            <p className="rotulo">{item.rotulo}</p>
+            <p className="mt-2 text-3xl font-extrabold text-[var(--texto-forte)]">{item.valor}</p>
+          </div>
+        ))}
       </div>
     </div>
   );

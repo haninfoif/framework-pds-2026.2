@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import useTheme from '../hooks/useTheme';
-import ThemeToggle from '../components/ThemeToggle';
+import AppShell from '../components/layout/AppShell';
 import { baixarDocumento } from '../utils/documentos';
 import { encerrarSessao } from '../utils/sessao';
 import TabVisaoGeral from '../components/professor/TabVisaoGeral';
@@ -14,7 +13,7 @@ import { usePlugin } from '../contexts/PluginContext';
 // handlers de negócio. A renderização foi decomposta nas abas de components/professor.
 export default function DashboardProfessor() {
   const navigate = useNavigate();
-  const { classes, vocabulario, plural } = usePlugin();
+  const { vocabulario, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Dados do usuário logado
@@ -32,7 +31,6 @@ export default function DashboardProfessor() {
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [erro, setErro] = useState('');
-  const { isDarkMode, setTheme } = useTheme();
 
   // Formulário de Upload de Documento
   const [uploadForm, setUploadForm] = useState({
@@ -97,11 +95,14 @@ export default function DashboardProfessor() {
     }
   };
 
+  // A dependência é o id (e não o objeto) para a busca rodar na troca de vínculo
+  const matriculaSelecionadaId = matriculaSelecionada ? matriculaSelecionada.id : null;
+
   useEffect(() => {
-    if (matriculaSelecionada) {
-      carregarDocumentosDaMatricula(matriculaSelecionada.id);
+    if (matriculaSelecionadaId) {
+      carregarDocumentosDaMatricula(matriculaSelecionadaId);
     }
-  }, [matriculaSelecionada]);
+  }, [matriculaSelecionadaId]);
 
   // 3. UPLOAD DE DOCUMENTO (POST /documentos/upload/{matricula_id})
   const handleUploadDocumento = async (e) => {
@@ -155,15 +156,24 @@ export default function DashboardProfessor() {
     }
   };
 
+  // Quando a matrícula escolhida já é a selecionada, o efeito acima não roda:
+  // a busca é feita aqui para os documentos não ficarem desatualizados.
+  const selecionarMatricula = (m) => {
+    setMatriculaSelecionada(m);
+    if (m.id === matriculaSelecionadaId) {
+      carregarDocumentosDaMatricula(m.id);
+    }
+  };
+
   // 5. Seleção de matrícula pela lista da aba de documentos
   const selecionarMatriculaPorId = (matriculaId) => {
     const sel = matriculas.find((m) => m.id === matriculaId);
-    setMatriculaSelecionada(sel);
+    if (sel) selecionarMatricula(sel);
   };
 
   // Visão geral: "Ver Laudos e Arquivos" leva à aba de documentos com a matrícula escolhida
   const verDocumentosDaMatricula = (m) => {
-    setMatriculaSelecionada(m);
+    selecionarMatricula(m);
     setActiveTab('documentos');
   };
 
@@ -171,69 +181,34 @@ export default function DashboardProfessor() {
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
-    { id: 'alunos', label: `Meus ${plural(vocabulario.aluno)} & ${plural(vocabulario.disciplina)} (${matriculas.length})`, ativo: classes.bordaAtiva },
-    { id: 'documentos', label: `${plural(vocabulario.documento)} & Laudos Inclusivos`, ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
+    { id: 'overview', label: 'Visão geral' },
+    { id: 'alunos', label: `${plural(vocabulario.aluno)} e ${plural(vocabulario.disciplina)} (${matriculas.length})` },
+    { id: 'documentos', label: `${plural(vocabulario.documento)} e laudos` },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
-      {/* Header */}
-      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold">SAEI — Painel do {vocabulario.professor}</h1>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
-              {vocabulario.nivel}
-            </span>
-          </div>
-          <p className={`text-xs ${classes.headerSubtitulo}`}>
-            {usuario ? `${vocabulario.professor}: ${usuario.nome}` : 'Gestão Pedagógica e Material Didático Inclusivo'}
+    <AppShell
+      titulo={`Painel do ${vocabulario.professor}`}
+      subtitulo="Gestão pedagógica e material inclusivo"
+      usuario={usuario}
+      abas={abas}
+      activeTab={activeTab}
+      onTab={setActiveTab}
+      onLogout={handleLogout}
+    >
+      {loading && (
+        <div className="cartao p-8 text-center">
+          <p className="animate-pulse text-sm font-medium text-[var(--texto-fraco)]">
+            Buscando suas turmas no servidor...
           </p>
         </div>
-        <div className="flex items-center space-x-3">
-          {/* Seletor de Tema Sol e Lua */}
-          <ThemeToggle isDarkMode={isDarkMode} setTheme={setTheme} variant="dashboard" />
-          <button
-            onClick={handleLogout}
-            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow"
-          >
-            Sair
-          </button>
+      )}
+
+      {erro && !loading && (
+        <div className="mb-6 rounded-[var(--raio-card)] border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {erro}
         </div>
-      </header>
-
-      {/* Abas */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 pt-4 transition-colors">
-        <nav className="flex space-x-6 overflow-x-auto">
-          {abas.map((aba) => (
-            <button
-              key={aba.id}
-              onClick={() => setActiveTab(aba.id)}
-              className={`pb-3 font-semibold text-sm border-b-2 transition whitespace-nowrap ${
-                activeTab === aba.id
-                  ? aba.ativo
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              {aba.label}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
-        {loading && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-8 text-center text-slate-500 dark:text-slate-400 shadow">
-            <p className="animate-pulse font-medium">Buscando suas turmas no servidor...</p>
-          </div>
-        )}
-
-        {erro && !loading && (
-          <div className="mb-6 rounded-lg bg-red-50 dark:bg-red-950/50 p-4 text-sm text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900">
-            {erro}
-          </div>
-        )}
+      )}
 
         {/* 1. ABA VISÃO GERAL */}
         {!loading && activeTab === 'overview' && (
@@ -261,7 +236,6 @@ export default function DashboardProfessor() {
             onDeletar={handleDeletarDocumento}
           />
         )}
-      </main>
-    </div>
+    </AppShell>
   );
 }

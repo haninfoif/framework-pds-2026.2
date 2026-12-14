@@ -31,6 +31,14 @@ export function PluginProvider({ children }) {
     document.title = `SAEI — ${value.nome}`;
   }, [value.nome]);
 
+  // Publica o tema no <html>: os tokens visuais (cores, raios, tipografia) do
+  // nível ativo são aplicados por CSS, sem recompilar nada.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.tema = value.tema;
+    raiz.dataset.aparencia = value.aparencia;
+  }, [value.tema, value.aparencia]);
+
   return <PluginContext.Provider value={value}>{children}</PluginContext.Provider>;
 }
 

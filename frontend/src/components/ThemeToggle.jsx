@@ -1,61 +1,40 @@
-// Responsabilidade única: seletor de tema Sol/Lua dos dois dashboards, Login e Cadastro.
-// As variantes preservam exatamente as classes visuais que cada página já usava.
-
-const VARIANTES = {
-  dashboard: {
-    container:
-      'flex items-center bg-blue-800 dark:bg-slate-800 rounded-full p-1 border border-blue-700 dark:border-slate-700 space-x-1',
-    botaoBase: 'flex items-center justify-center w-7 h-7 rounded-full transition-all duration-200',
-    claroAtivo: 'bg-white text-amber-500 shadow-md scale-105',
-    claroInativo: 'text-blue-200 hover:text-white',
-    escuroAtivo: 'bg-slate-900 text-yellow-400 shadow-md scale-105',
-    escuroInativo: 'text-blue-200 hover:text-white',
-    iconeClasse: 'w-3.5 h-3.5',
-    strokeWidth: 2,
+// Seletor de tema Sol/Lua. A tonalidade acompanha o fundo onde ele é usado:
+//   escuro -> cabeçalhos e trilhos com fundo forte;
+//   claro  -> superfícies claras (login, cabeçalho da Educação Infantil).
+const TONS = {
+  escuro: {
+    container: 'border border-white/20 bg-white/10',
+    botaoBase: 'flex h-7 w-7 items-center justify-center rounded-full transition',
+    claroAtivo: 'bg-white text-amber-500 shadow-sm',
+    claroInativo: 'text-white/70 hover:text-white',
+    escuroAtivo: 'bg-slate-900 text-yellow-300 shadow-sm',
+    escuroInativo: 'text-white/70 hover:text-white',
+    icone: 'h-3.5 w-3.5',
   },
-  login: {
-    container:
-      'flex items-center bg-slate-200 dark:bg-slate-800 rounded-full p-1 shadow-md border border-slate-300 dark:border-slate-700 space-x-1 z-50',
-    botaoBase: 'flex items-center justify-center w-8 h-8 rounded-full transition-all duration-200',
-    claroAtivo: 'bg-white text-amber-500 shadow-md scale-105',
-    claroInativo: 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
-    escuroAtivo: 'bg-slate-900 text-yellow-400 shadow-md scale-105',
-    escuroInativo: 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200',
-    iconeClasse: 'w-4 h-4',
-    strokeWidth: 1.5,
-  },
-  cadastro: {
-    container:
-      'flex items-center bg-white dark:bg-slate-800 rounded-full p-1 shadow-md border border-slate-200 dark:border-slate-700 space-x-1',
-    botaoBase: 'flex items-center justify-center w-8 h-8 rounded-full transition',
-    claroAtivo: 'bg-blue-600 text-white shadow',
-    claroInativo: 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200',
-    escuroAtivo: 'bg-slate-700 text-yellow-400 shadow',
-    escuroInativo: 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200',
-    iconeClasse: 'w-4 h-4',
-    strokeWidth: 1.5,
+  claro: {
+    container: 'border border-[var(--borda)] bg-[var(--superficie)]',
+    botaoBase: 'flex h-7 w-7 items-center justify-center rounded-full transition',
+    claroAtivo: 'bg-amber-100 text-amber-700 shadow-sm',
+    claroInativo: 'text-[var(--texto-fraco)] hover:text-[var(--texto)]',
+    escuroAtivo: 'bg-[var(--acento)] text-white shadow-sm',
+    escuroInativo: 'text-[var(--texto-fraco)] hover:text-[var(--texto)]',
+    icone: 'h-3.5 w-3.5',
   },
 };
 
-export default function ThemeToggle({ isDarkMode, setTheme, variant = 'dashboard' }) {
-  const v = VARIANTES[variant] || VARIANTES.dashboard;
+export default function ThemeToggle({ isDarkMode, setTheme, tone = 'claro' }) {
+  const t = TONS[tone] || TONS.claro;
 
   return (
-    <div className={v.container}>
+    <div className={`flex items-center gap-1 rounded-full p-1 ${t.container}`}>
       <button
         type="button"
         onClick={() => setTheme(false)}
-        className={`${v.botaoBase} ${!isDarkMode ? v.claroAtivo : v.claroInativo}`}
-        title="Modo Claro"
+        className={`${t.botaoBase} ${!isDarkMode ? t.claroAtivo : t.claroInativo}`}
+        title="Modo claro"
+        aria-label="Modo claro"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={v.strokeWidth}
-          stroke="currentColor"
-          className={v.iconeClasse}
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={t.icone}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -66,17 +45,11 @@ export default function ThemeToggle({ isDarkMode, setTheme, variant = 'dashboard
       <button
         type="button"
         onClick={() => setTheme(true)}
-        className={`${v.botaoBase} ${isDarkMode ? v.escuroAtivo : v.escuroInativo}`}
-        title="Modo Escuro"
+        className={`${t.botaoBase} ${isDarkMode ? t.escuroAtivo : t.escuroInativo}`}
+        title="Modo escuro"
+        aria-label="Modo escuro"
       >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={v.strokeWidth}
-          stroke="currentColor"
-          className={v.iconeClasse}
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={t.icone}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"

@@ -5,28 +5,26 @@ import { usePlugin } from '../../contexts/PluginContext';
 export default function ModalDocumentosMatricula({ matricula, documentos, loading, onFechar, onDownload, onDeletar }) {
   const { vocabulario, plural } = usePlugin();
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl p-6 max-w-4xl w-full shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div className="cartao max-h-[90vh] w-full max-w-4xl space-y-6 overflow-y-auto p-6">
         {/* Topo do Modal */}
-        <div className="flex items-center justify-between border-b pb-4 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--borda)] pb-4">
           <div>
-            <h3 className="text-xl font-bold text-slate-800 dark:text-white">
-              {plural(vocabulario.documento)} & Laudos do {vocabulario.vinculo}
+            <h3 className="titulo-secao text-xl">
+              {plural(vocabulario.documento)} e laudos
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="subtitulo mt-1">
               {vocabulario.aluno}:{' '}
-              <strong className="text-slate-700 dark:text-slate-200">
-                {matricula.aluno.nome}
-              </strong>{' '}
-              ({matricula.aluno.matricula}) | {vocabulario.disciplina}:{' '}
-              <strong className="text-slate-700 dark:text-slate-200">
+              <strong className="text-[var(--texto-forte)]">{matricula.aluno.nome}</strong>{' '}
+              ({matricula.aluno.matricula}) · {vocabulario.disciplina}:{' '}
+              <strong className="text-[var(--texto-forte)]">
                 {matricula.disciplina.codigo} — {matricula.disciplina.nome}
               </strong>
             </p>
           </div>
           <button
             onClick={onFechar}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl font-bold p-1"
+            className="btn-contorno px-2.5 py-1 text-base leading-none"
             title="Fechar"
           >
             ✕
@@ -34,7 +32,7 @@ export default function ModalDocumentosMatricula({ matricula, documentos, loadin
         </div>
 
         {loading ? (
-          <p className="text-center py-10 text-slate-400 animate-pulse">Carregando histórico de anexos...</p>
+          <p className="animate-pulse py-10 text-center text-sm text-[var(--texto-fraco)]">Carregando histórico de anexos...</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* 1. DOCUMENTOS ENVIADOS PELO ALUNO (Laudos Médicos, Entregas) */}
@@ -65,13 +63,9 @@ export default function ModalDocumentosMatricula({ matricula, documentos, loadin
           </div>
         )}
 
-        <div className="flex justify-end pt-2 border-t dark:border-slate-800">
-          <button
-            type="button"
-            onClick={onFechar}
-            className="px-5 py-2 text-sm bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-lg transition"
-          >
-            Fechar Janela
+        <div className="flex justify-end border-t border-[var(--borda)] pt-2">
+          <button type="button" onClick={onFechar} className="btn-contorno">
+            Fechar
           </button>
         </div>
       </div>

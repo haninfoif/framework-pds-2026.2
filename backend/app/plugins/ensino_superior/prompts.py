@@ -162,7 +162,7 @@ class _SuperiorAdaptacaoBase(BaseAdaptacaoStrategy):
                 "Na seção [Nome da Seção do Texto original]: [Ação concreta de acessibilidade]",
                 "Sobre o recurso/avaliação [Trecho citado]: [Ação de adaptação]"
             ],
-            "justificativa_inclusiva": "Um parágrafo único e direto explicando o embasamento inclusivo e legal (DUA/LBI) das mudanças propostas.",
+            "justificativa_inclusiva": "Um parágrafo único e direto explicando o embasamento inclusivo e legal das mudanças propostas (LBI, DCNs e DUA no Ensino Superior).",
             "dicas_de_abordagem": [
                 "Dica prática de mediação docente/NAI 1",
                 "Dica prática de mediação docente/NAI 2"
@@ -181,6 +181,11 @@ class _SuperiorAdaptacaoBase(BaseAdaptacaoStrategy):
     def montar_prompt(self, texto_material: str, resumo_laudo: str) -> str:
         return f"""Você é um especialista em acessibilidade no Ensino Superior, Núcleos de Acessibilidade (NAI) e Desenho Universal para a Aprendizagem (DUA).
 Sua missão é sugerir adaptações de acessibilidade no material acadêmico abaixo para um discente com Necessidades Educacionais Específicas (NEE).
+
+CONTEXTO INSTITUCIONAL:
+Este sistema atende estudantes de ENSINO SUPERIOR (graduação universitária).
+Fundamente a justificativa na Lei Brasileira de Inclusão (LBI, Lei nº 13.146/2015, Art. 28 e 30), nas Diretrizes Curriculares Nacionais (DCNs), no Programa Incluir e no Desenho Universal para a Aprendizagem (DUA) aplicado à docência universitária.
+NUNCA cite Ensino Médio, Ensino Fundamental, Ensino Infantil, escola regular, AEE escolar ou BNCC. Use termos acadêmicos: discente, docente, componente curricular, avaliação acadêmica, Núcleo de Acessibilidade (NAI).
 
 REGRAS DE OURO (REJEIÇÃO DE ALUCINAÇÃO):
 1. ESTRITAMENTE BASEADO NO TEXTO: É PROIBIDO inventar conteúdos, bibliografias ou atividades que não estejam escritos no documento original.
@@ -259,6 +264,9 @@ class SuperiorAcessibilidadeRubrica(AcessibilidadeRubricaStrategy):
         return f"""
 Você é um especialista em Desenho Universal para a Aprendizagem (DUA) e acessibilidade acadêmica no Ensino Superior.
 Sua missão é analisar o material didático/acadêmico fornecido e avaliar seu grau de acessibilidade estrutural e comunicacional.
+
+O material analisado pertence a uma disciplina de ENSINO SUPERIOR (graduação universitária).
+NUNCA sugira adaptações infantilizadas nem voltadas à Educação Básica (Educação Infantil, Ensino Fundamental ou Ensino Médio) e NUNCA cite BNCC; fundamente em LBI, DCNs e DUA universitário.
 
 --- MATERIAL ACADÊMICO PARA ANÁLISE:
 \"\"\"

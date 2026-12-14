@@ -39,7 +39,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       ? [
           {
             id: 'tutor',
-            rotulo: '🎓 Estudar com o Tutor',
+            rotulo: 'Tutor de estudos',
             descricao: 'Explicação passo a passo adaptada para você',
           },
         ]
@@ -48,7 +48,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       ? [
           {
             id: 'material',
-            rotulo: '📚 Buscar Material de Estudo',
+            rotulo: 'Buscar material de estudo',
             descricao: 'Links reais e como abordar esta atividade',
           },
         ]
@@ -57,7 +57,7 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       ? [
           {
             id: 'adaptar',
-            rotulo: '🧩 Adaptar material',
+            rotulo: 'Adaptar material',
             descricao: 'Guia metodológico inclusivo para a sala de aula',
           },
         ]
@@ -66,12 +66,12 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       ? [
           {
             id: 'acessibilidade',
-            rotulo: '🌡️ Termômetro DUA',
+            rotulo: 'Termômetro de acessibilidade',
             descricao: 'Nota de acessibilidade do material (0 a 100)',
           },
         ]
       : []),
-    { id: 'resumo', rotulo: '✨ Gerar resumo', descricao: 'Resumo estruturado do documento' },
+    { id: 'resumo', rotulo: 'Gerar resumo', descricao: 'Resumo estruturado do documento' },
   ];
 
   const alternarMenu = () => {
@@ -96,26 +96,35 @@ export default function BotaoAcoesIA({ documento, className = '', perfil = 'ALUN
       <button
         ref={ancoraRef}
         onClick={alternarMenu}
-        title="Ações de Inteligência Artificial"
-        className={`inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white font-semibold transition shadow-sm ${className}`}
+        title="Recursos de apoio ao estudo"
+        aria-haspopup="menu"
+        className={`inline-flex items-center gap-1.5 rounded-[var(--raio-controle)] border border-[var(--borda)] bg-[var(--superficie)] font-semibold text-[var(--texto)] transition hover:bg-[var(--superficie-2)] ${className}`}
       >
-        <span aria-hidden="true">✨</span>
-        <span>{tutorDisponivel ? 'Estudar com o Tutor' : 'IA'}</span>
+        <span>{tutorDisponivel ? 'Tutor de estudos' : 'Recursos'}</span>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          strokeWidth={2}
+          stroke="currentColor"
+          className="h-3 w-3 opacity-60"
+          aria-hidden="true"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        </svg>
       </button>
 
       {rect && (
         <Popover rect={rect} ancoraRef={ancoraRef} onFechar={() => setRect(null)} largura={260}>
-          <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            Inteligência Artificial Inclusiva
-          </p>
+          <p className="rotulo px-2 py-1">Recursos de apoio</p>
           {acoes.map((acao) => (
             <button
               key={acao.id}
               onClick={() => executarAcao(acao)}
-              className="w-full text-left rounded-lg px-2 py-2 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition"
+              className="w-full rounded-[var(--raio-controle)] px-2 py-2 text-left transition hover:bg-[var(--acento-suave)]"
             >
-              <span className="block text-xs font-semibold text-slate-800 dark:text-white">{acao.rotulo}</span>
-              <span className="block text-[11px] text-slate-400">{acao.descricao}</span>
+              <span className="block text-xs font-semibold text-[var(--texto-forte)]">{acao.rotulo}</span>
+              <span className="block text-[11px] text-[var(--texto-fraco)]">{acao.descricao}</span>
             </button>
           ))}
         </Popover>

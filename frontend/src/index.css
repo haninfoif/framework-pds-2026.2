@@ -1,3 +1,565 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Tokens visuais por nível de ensino (definidos pelo plugin ativo).
+   O atributo data-tema é escrito em <html> pelo PluginContext.
+   Todos os componentes leem estes tokens: um único build serve aos 3 níveis.
+   ========================================================================== */
+
+:root {
+  --fundo: #eef2f7;
+  --fundo-padrao: none;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borda: #e2e8f0;
+  --texto-forte: #0f172a;
+  --texto: #334155;
+  --texto-fraco: #64748b;
+  --acento: #1d4ed8;
+  --acento-forte: #14357a;
+  --acento-suave: #eff6ff;
+  --acento-borda: #dbeafe;
+  --cabecalho: #0f2b57;
+  --cabecalho-texto: #f8fafc;
+  --cabecalho-fraco: #b6c9e8;
+  --raio-card: 12px;
+  --raio-bloco: 8px;
+  --raio-campo: 8px;
+  --raio-controle: 8px;
+  --sombra: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --fonte-titulo: inherit;
+  --peso-titulo: 700;
+  --tamanho-titulo: 1.5rem;
+  --espaco-titulo: -0.01em;
+}
+
+/* --- Ensino Médio: institucional, sóbrio, cantos discretos --- */
+html[data-tema="blue"] {
+  --fundo: #eef2f7;
+  --fundo-padrao: none;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borda: #e2e8f0;
+  --texto-forte: #0f172a;
+  --texto: #334155;
+  --texto-fraco: #64748b;
+  --acento: #1d4ed8;
+  --acento-forte: #14357a;
+  --acento-suave: #eff6ff;
+  --acento-borda: #dbeafe;
+  --cabecalho: #0f2b57;
+  --cabecalho-texto: #f8fafc;
+  --cabecalho-fraco: #b6c9e8;
+  --raio-card: 10px;
+  --raio-bloco: 8px;
+  --raio-campo: 8px;
+  --raio-controle: 8px;
+  --sombra: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --fonte-titulo: inherit;
+  --peso-titulo: 700;
+  --tamanho-titulo: 1.5rem;
+  --espaco-titulo: -0.01em;
+}
+
+html.dark[data-tema="blue"] {
+  --fundo: #0b1220;
+  --superficie: #111a2b;
+  --superficie-2: #0e1727;
+  --borda: #223048;
+  --texto-forte: #f1f5f9;
+  --texto: #cbd5e1;
+  --texto-fraco: #94a3b8;
+  --acento: #60a5fa;
+  --acento-forte: #bfdbfe;
+  --acento-suave: #12233d;
+  --acento-borda: #1e3a8a;
+  --cabecalho: #0a1626;
+  --cabecalho-texto: #f8fafc;
+  --cabecalho-fraco: #8fa6c4;
+  --sombra: none;
+}
+
+/* --- Educação Infantil: acolhedor, macio, cantos generosos --- */
+html[data-tema="emerald"] {
+  --fundo: #f4f8f2;
+  --fundo-padrao:
+    radial-gradient(circle at 8% 4%, #d7f2e3 0, transparent 34%),
+    radial-gradient(circle at 92% 0%, #fdf0cf 0, transparent 30%);
+  --superficie: #ffffff;
+  --superficie-2: #f6faf5;
+  --borda: #dcebdd;
+  --texto-forte: #12352a;
+  --texto: #3c5a4d;
+  --texto-fraco: #6b8a7a;
+  --acento: #0f9d74;
+  --acento-forte: #0b5c46;
+  --acento-suave: #ecfdf5;
+  --acento-borda: #c7efdd;
+  --cabecalho: #ecfdf5;
+  --cabecalho-texto: #0b5c46;
+  --cabecalho-fraco: #4d8a74;
+  --raio-card: 22px;
+  --raio-bloco: 16px;
+  --raio-campo: 12px;
+  --raio-controle: 999px;
+  --sombra: 0 8px 20px -12px rgba(16, 92, 70, 0.35);
+  --fonte-titulo: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --peso-titulo: 800;
+  --tamanho-titulo: 1.6rem;
+  --espaco-titulo: -0.02em;
+}
+
+html.dark[data-tema="emerald"] {
+  --fundo: #07130f;
+  --fundo-padrao:
+    radial-gradient(circle at 8% 4%, rgba(16, 185, 129, 0.16) 0, transparent 36%),
+    radial-gradient(circle at 92% 0%, rgba(251, 191, 36, 0.1) 0, transparent 30%);
+  --superficie: #0e2019;
+  --superficie-2: #10261e;
+  --borda: #1e3d30;
+  --texto-forte: #ecfdf5;
+  --texto: #bfe3d4;
+  --texto-fraco: #8ab5a3;
+  --acento: #34d399;
+  --acento-forte: #a7f3d0;
+  --acento-suave: #0d2a20;
+  --acento-borda: #1f4d3b;
+  --cabecalho: #0e2019;
+  --cabecalho-texto: #ecfdf5;
+  --cabecalho-fraco: #8ab5a3;
+  --sombra: none;
+}
+
+/* --- Ensino Superior: acadêmico, denso, cantos retos, títulos em serifa --- */
+html[data-tema="indigo"] {
+  --fundo: #f6f5f2;
+  --fundo-padrao: none;
+  --superficie: #ffffff;
+  --superficie-2: #faf9f7;
+  --borda: #e6e3de;
+  --texto-forte: #1c1917;
+  --texto: #44403c;
+  --texto-fraco: #78716c;
+  --acento: #4338ca;
+  --acento-forte: #27216b;
+  --acento-suave: #eef2ff;
+  --acento-borda: #dcd9f6;
+  --cabecalho: #1e1b4b;
+  --cabecalho-texto: #f5f5f4;
+  --cabecalho-fraco: #b6b2d6;
+  --raio-card: 4px;
+  --raio-bloco: 3px;
+  --raio-campo: 4px;
+  --raio-controle: 4px;
+  --sombra: none;
+  --fonte-titulo: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --peso-titulo: 600;
+  --tamanho-titulo: 1.55rem;
+  --espaco-titulo: -0.015em;
+}
+
+html.dark[data-tema="indigo"] {
+  --fundo: #0f0f13;
+  --superficie: #17171d;
+  --superficie-2: #1b1b22;
+  --borda: #2c2c36;
+  --texto-forte: #f5f5f4;
+  --texto: #d6d3d1;
+  --texto-fraco: #a8a29e;
+  --acento: #a5b4fc;
+  --acento-forte: #e0e7ff;
+  --acento-suave: #1d1c2e;
+  --acento-borda: #3730a3;
+  --cabecalho: #121119;
+  --cabecalho-texto: #f5f5f4;
+  --cabecalho-fraco: #a8a29e;
+  --sombra: none;
+}
+
+body {
+  background-color: var(--fundo);
+  color: var(--texto);
+}
+
+@layer components {
+  .fundo-app {
+    background-color: var(--fundo);
+    background-image: var(--fundo-padrao);
+    background-attachment: fixed;
+  }
+
+  .cartao {
+    background-color: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-card);
+    box-shadow: var(--sombra);
+  }
+
+  .titulo-secao {
+    font-family: var(--fonte-titulo);
+    font-size: var(--tamanho-titulo);
+    font-weight: var(--peso-titulo);
+    letter-spacing: var(--espaco-titulo);
+    color: var(--texto-forte);
+    line-height: 1.25;
+  }
+
+  .subtitulo {
+    font-size: 0.8125rem;
+    color: var(--texto-fraco);
+  }
+
+  .rotulo {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+  }
+
+  .texto-corpo {
+    color: var(--texto);
+  }
+
+  .texto-forte {
+    color: var(--texto-forte);
+  }
+
+  .texto-fraco {
+    color: var(--texto-fraco);
+  }
+
+  .campo {
+    width: 100%;
+    background-color: var(--superficie);
+    color: var(--texto-forte);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-campo);
+    padding: 0.6rem 0.75rem;
+    font-size: 0.875rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .campo:focus {
+    outline: none;
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 20%, transparent);
+  }
+
+  .btn-primario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background-color: var(--acento);
+    color: #ffffff;
+    border-radius: var(--raio-controle);
+    padding: 0.55rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-primario:hover {
+    filter: brightness(1.08);
+  }
+
+  .btn-primario:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-contorno {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background-color: transparent;
+    color: var(--texto);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-controle);
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-contorno:hover {
+    background-color: var(--superficie-2);
+  }
+
+  .btn-sair {
+    border-radius: var(--raio-controle);
+    padding: 0.5rem 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #b91c1c;
+    transition: background-color 0.15s ease;
+  }
+
+  .btn-sair:hover {
+    background-color: #991b1b;
+  }
+
+  .chip-codigo {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 0.1rem 0.45rem;
+    border-radius: max(4px, calc(var(--raio-controle) * 0.6));
+    background-color: var(--acento-suave);
+    color: var(--acento-forte);
+    border: 1px solid var(--acento-borda);
+  }
+
+  .faixa-info {
+    background-color: var(--acento-suave);
+    border: 1px solid var(--acento-borda);
+    border-radius: var(--raio-card);
+    color: var(--acento-forte);
+  }
+
+  .tabela {
+    background-color: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-card);
+    overflow: hidden;
+  }
+
+  .tabela table {
+    width: 100%;
+    font-size: 0.875rem;
+    color: var(--texto);
+  }
+
+  .tabela thead {
+    background-color: var(--superficie-2);
+  }
+
+  .tabela th {
+    text-align: left;
+    padding: 0.8rem 1rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texto-fraco);
+    border-bottom: 1px solid var(--borda);
+    white-space: nowrap;
+  }
+
+  .tabela td {
+    padding: 0.85rem 1rem;
+    vertical-align: top;
+  }
+
+  .tabela tbody tr + tr {
+    border-top: 1px solid var(--borda);
+  }
+
+  .tabela tbody tr:hover {
+    background-color: var(--superficie-2);
+  }
+
+  .link-acao {
+    color: var(--acento);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .link-acao:hover {
+    text-decoration: underline;
+  }
+
+  .link-perigo {
+    color: #dc2626;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .link-perigo:hover {
+    text-decoration: underline;
+  }
+
+  /* ----------------------------------------------------------------
+     Modais: a caixa, o cabeçalho e os blocos internos usam os tokens
+     do nível ativo, então cada plugin tem o mesmo visual do painel.
+     ---------------------------------------------------------------- */
+
+  .modal-fundo {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: color-mix(in srgb, #0b1220 62%, transparent);
+    backdrop-filter: blur(3px);
+  }
+
+  .modal-caixa {
+    display: flex;
+    max-height: 88vh;
+    width: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--superficie);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-card);
+    box-shadow: 0 24px 48px -24px rgba(15, 23, 42, 0.45);
+  }
+
+  .modal-cabecalho {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.4rem;
+    background-color: var(--cabecalho);
+    color: var(--cabecalho-texto);
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .modal-titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--fonte-titulo);
+    font-size: 1.05rem;
+    font-weight: var(--peso-titulo);
+    letter-spacing: var(--espaco-titulo);
+    line-height: 1.3;
+  }
+
+  .modal-meta {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--cabecalho-fraco);
+  }
+
+  .modal-nota {
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    opacity: 0.7;
+  }
+
+  .modal-fechar {
+    flex-shrink: 0;
+    padding: 0.15rem 0.45rem;
+    border-radius: max(4px, calc(var(--raio-controle) * 0.6));
+    font-size: 1rem;
+    line-height: 1.4;
+    color: inherit;
+    opacity: 0.7;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .modal-fechar:hover {
+    opacity: 1;
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  .modal-chip {
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: max(4px, calc(var(--raio-controle) * 0.6));
+    padding: 0.35rem 0.75rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: inherit;
+    opacity: 0.75;
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+  }
+
+  .modal-chip:hover {
+    opacity: 1;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  .modal-chip[aria-pressed='true'] {
+    opacity: 1;
+    font-weight: 700;
+    background-color: color-mix(in srgb, currentColor 18%, transparent);
+  }
+
+  .modal-corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    padding: 1.4rem;
+    overflow-y: auto;
+  }
+
+  .modal-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    border-top: 1px solid var(--borda);
+    padding-top: 0.9rem;
+  }
+
+  .bloco-ia {
+    background-color: var(--acento-suave);
+    border: 1px solid var(--acento-borda);
+    border-radius: var(--raio-bloco);
+    padding: 1rem;
+  }
+
+  .bloco-ia-titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--acento-forte);
+  }
+
+  .item-ia {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background-color: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-bloco);
+    padding: 0.75rem 0.85rem;
+    font-size: 0.875rem;
+    color: var(--texto);
+  }
+
+  .selo-numero {
+    display: flex;
+    height: 1.5rem;
+    width: 1.5rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: max(4px, calc(var(--raio-controle) * 0.6));
+    background-color: var(--acento);
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+  }
+
+  .alerta-erro {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: var(--raio-bloco);
+    padding: 1rem;
+    color: #991b1b;
+  }
+
+  html.dark .alerta-erro {
+    background-color: #2a1215;
+    border-color: #7f1d1d;
+    color: #fca5a5;
+  }
+}

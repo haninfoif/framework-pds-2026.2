@@ -78,8 +78,8 @@ backend/app/
     │   ├── prompts.py             # tutor, resumo, adaptação e rubrica DUA
     │   ├── search.py              # MedioSearchRefiner
     │   └── policies.py            # MedioPreferenciasPolicy
-    ├── ensino_infantil/           # esqueleto (a implementar)
-    └── ensino_superior/           # esqueleto (a implementar)
+    ├── ensino_infantil/           # IMPLEMENTADO (creche/pré-escola, Campos de Experiência)
+    └── ensino_superior/           # IMPLEMENTADO (universidades / institutos federais)
 ```
 
 ### Criando um novo nível de ensino (ex.: Educação Infantil)
@@ -122,7 +122,7 @@ As chaves ficam no arquivo `.env` na raiz do projeto (ele é ignorado pelo Git, 
 
    - `GROQ_API_KEY` é a **chave primária**, usada em todas as chamadas.
    - `GROQ_API_KEY_B` é a **chave reserva ("plano B")**: se a primária falhar na hora da requisição (chave inválida, cota estourada, instabilidade), o backend tenta a reserva automaticamente. O usuário só vê erro se **as duas** falharem. Se a primária estiver saudável, a reserva não é tocada.
-   - `SAEI_PLUGIN` escolhe o plugin de nível de ensino ativo (hoje: `ENSINO_MEDIO`).
+   - `SAEI_PLUGIN` escolhe o plugin de nível de ensino ativo: `ENSINO_MEDIO` (padrão), `ENSINO_SUPERIOR` ou `ENSINO_INFANTIL`. O vocabulário, o título, o tema visual e as permissões do front mudam sem editar arquivos.
 
 ## Executando o sistema
 

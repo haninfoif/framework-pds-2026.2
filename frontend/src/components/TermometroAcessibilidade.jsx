@@ -51,11 +51,11 @@ export default function TermometroAcessibilidade({ avaliacao }) {
   const deslocamento = COMPRIMENTO_ARCO * (1 - animado / 100);
 
   return (
-    <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="space-y-5 rounded-[var(--raio-bloco)] border border-[var(--borda)] bg-[var(--superficie-2)] p-6">
       {/* Cabeçalho + selo de status */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          🌡️ Termômetro DUA
+        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--texto-fraco)]">
+          Termômetro DUA
         </span>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${status.pill}`}
@@ -81,7 +81,7 @@ export default function TermometroAcessibilidade({ avaliacao }) {
             fill="none"
             strokeWidth="14"
             strokeLinecap="round"
-            className="stroke-slate-200 dark:stroke-slate-700"
+            className="stroke-[var(--borda)]"
           />
 
           {/* Preenchimento (score) */}
@@ -97,20 +97,20 @@ export default function TermometroAcessibilidade({ avaliacao }) {
           />
 
           {/* Marcas extremas */}
-          <text x="15" y="121" textAnchor="middle" className="fill-slate-400 dark:fill-slate-500" fontSize="9">
+          <text x="15" y="121" textAnchor="middle" className="fill-[var(--texto-fraco)]" fontSize="9">
             0
           </text>
-          <text x="205" y="121" textAnchor="middle" className="fill-slate-400 dark:fill-slate-500" fontSize="9">
+          <text x="205" y="121" textAnchor="middle" className="fill-[var(--texto-fraco)]" fontSize="9">
             100
           </text>
         </svg>
 
         {/* Pontuação central */}
         <div className="pointer-events-none absolute inset-x-0 bottom-[14%] flex flex-col items-center">
-          <span className="text-4xl font-black leading-none tracking-tight text-slate-800 dark:text-white">
+          <span className="text-4xl font-black leading-none tracking-tight text-[var(--texto-forte)]">
             {score}
           </span>
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--texto-fraco)]">
             de 100 pontos
           </span>
         </div>
@@ -118,19 +118,17 @@ export default function TermometroAcessibilidade({ avaliacao }) {
 
       {/* Dica imediata de ouro */}
       {sugestao_imediata && (
-        <div className="rounded-xl border border-sky-200/80 bg-gradient-to-r from-sky-50 to-indigo-50 p-4 dark:border-sky-900/70 dark:from-sky-950/40 dark:to-indigo-950/40">
-          <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-            <span aria-hidden="true">💡</span> Dica imediata para aplicação
-          </h4>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">{sugestao_imediata}</p>
+        <div className="bloco-ia">
+          <h4 className="bloco-ia-titulo">Dica imediata para aplicação</h4>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--texto)]">{sugestao_imediata}</p>
         </div>
       )}
 
       {/* Pontos positivos e oportunidades de melhoria */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+        <div className="rounded-[var(--raio-bloco)] border border-emerald-200/80 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
           <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            <span aria-hidden="true">✅</span> Pontos positivos
+            Pontos positivos
           </h4>
           <ul className="space-y-2">
             {pontos_positivos?.map((ponto, i) => (
@@ -144,9 +142,9 @@ export default function TermometroAcessibilidade({ avaliacao }) {
           </ul>
         </div>
 
-        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/30">
+        <div className="rounded-[var(--raio-bloco)] border border-amber-200/80 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/30">
           <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-            <span aria-hidden="true">⚠️</span> Oportunidades de melhoria
+            Oportunidades de melhoria
           </h4>
           <ul className="space-y-2">
             {pontos_de_melhoria?.map((ponto, i) => (

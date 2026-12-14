@@ -1,4 +1,4 @@
-// Aba "Visão Geral" do aluno: resumo de matrículas, disciplinas e situação
+// Aba "Visão geral" do aluno: resumo de matrículas, disciplinas e situação
 // das preferências de aprendizagem, com atalho para os documentos de cada matrícula.
 import { usePlugin } from '../../contexts/PluginContext';
 
@@ -8,84 +8,63 @@ export default function TabVisaoGeral({ matriculas, onVerDocumentos }) {
   const comPreferencia = matriculas.filter((m) => (m.preferencias_do_aluno || '').trim() !== '');
 
   const cartoes = [
-    {
-      rotulo: `Minhas ${plural(vocabulario.vinculo)}`,
-      valor: matriculas.length,
-      cor: 'text-blue-600 dark:text-blue-400',
-      fundo: 'bg-blue-50 dark:bg-blue-950/40',
-    },
-    {
-      rotulo: plural(vocabulario.disciplina),
-      valor: disciplinasUnicas.length,
-      cor: 'text-emerald-600 dark:text-emerald-400',
-      fundo: 'bg-emerald-50 dark:bg-emerald-950/40',
-    },
-    {
-      rotulo: 'Preferências Definidas',
-      valor: `${comPreferencia.length}/${matriculas.length}`,
-      cor: 'text-violet-600 dark:text-violet-400',
-      fundo: 'bg-violet-50 dark:bg-violet-950/40',
-    },
+    { rotulo: `Minhas ${plural(vocabulario.vinculo)}`, valor: matriculas.length },
+    { rotulo: plural(vocabulario.disciplina), valor: disciplinasUnicas.length },
+    { rotulo: 'Preferências definidas', valor: `${comPreferencia.length}/${matriculas.length}` },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Minha Jornada</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+      <header>
+        <h2 className="titulo-secao">Minha jornada</h2>
+        <p className="subtitulo mt-1">
           {plural(vocabulario.disciplina)}, {plural(vocabulario.documento).toLowerCase()} e adaptações do seu aprendizado
         </p>
-      </div>
+      </header>
 
-      {/* Cartões de resumo */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Indicadores */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {cartoes.map((cartao) => (
-          <div
-            key={cartao.rotulo}
-            className={`rounded-xl border border-slate-100 dark:border-slate-800 p-5 shadow ${cartao.fundo}`}
-          >
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{cartao.rotulo}</p>
-            <p className={`text-3xl font-extrabold mt-1 ${cartao.cor}`}>{cartao.valor}</p>
+          <div key={cartao.rotulo} className="cartao p-5">
+            <p className="rotulo">{cartao.rotulo}</p>
+            <p className="mt-2 text-3xl font-extrabold text-[var(--acento-forte)]">{cartao.valor}</p>
           </div>
         ))}
       </div>
 
       {/* Lista de matrículas */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow border border-slate-100 dark:border-slate-800 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h3 className="font-bold text-slate-800 dark:text-white">Meus {plural(vocabulario.disciplina)}</h3>
-          <p className="text-xs text-slate-400">Cada {vocabulario.disciplina.toLowerCase()} tem um {vocabulario.professor.toLowerCase()} responsável</p>
+      <section className="cartao overflow-hidden">
+        <div className="border-b border-[var(--borda)] px-5 py-4">
+          <h3 className="text-sm font-bold text-[var(--texto-forte)]">Meus {plural(vocabulario.disciplina)}</h3>
+          <p className="subtitulo mt-0.5">
+            Cada {vocabulario.disciplina.toLowerCase()} tem um {vocabulario.professor.toLowerCase()} responsável
+          </p>
         </div>
 
-        <ul className="divide-y dark:divide-slate-800">
+        <ul className="divide-y divide-[var(--borda)]">
           {matriculas.map((m) => (
-            <li key={m.id} className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-white text-sm">
-                  <span className="font-mono bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-xs px-2 py-0.5 rounded font-bold mr-2">
-                    {m.disciplina.codigo}
-                  </span>
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-[var(--texto-forte)]">
+                  <span className="chip-codigo">{m.disciplina.codigo}</span>
                   {m.disciplina.nome}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                <p className="subtitulo mt-1">
                   {vocabulario.professor}: {m.professor.nome} · {m.professor.email}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="mt-0.5 text-[11px] text-[var(--texto-fraco)]">
                   {(m.preferencias_do_aluno || '').trim() !== ''
-                    ? '✓ Preferências de aprendizagem definidas'
+                    ? 'Preferências de aprendizagem definidas'
                     : 'Preferências de aprendizagem ainda não definidas'}
                 </p>
               </div>
-              <button
-                onClick={() => onVerDocumentos(m)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition shadow-sm"
-              >
-                Ver {plural(vocabulario.documento)}
+              <button type="button" onClick={() => onVerDocumentos(m)} className="btn-primario text-xs">
+                Ver {plural(vocabulario.documento).toLowerCase()}
               </button>
             </li>
           ))}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }
