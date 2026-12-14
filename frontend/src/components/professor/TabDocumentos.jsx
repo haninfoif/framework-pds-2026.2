@@ -1,7 +1,7 @@
 import ListaDocumentos from '../ListaDocumentos';
 import { usePlugin } from '../../contexts/PluginContext';
 
-// Aba "Documentos & Laudos Inclusivos": seletor de matrícula, upload e listas divididas.
+// Aba "Documentos e laudos": seletor de matrícula, upload e listas divididas.
 export default function TabDocumentos({
   matriculas,
   matriculaSelecionada,
@@ -18,23 +18,19 @@ export default function TabDocumentos({
   const { vocabulario, plural } = usePlugin();
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
-            {plural(vocabulario.documento)} e Atividades por {vocabulario.vinculo}
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Gerencie laudos médicos, atividades adaptadas e planos de aula
-          </p>
+          <h2 className="titulo-secao">{plural(vocabulario.documento)} e atividades</h2>
+          <p className="subtitulo mt-1">Gerencie laudos, atividades adaptadas e planos de aula</p>
         </div>
 
         {matriculas.length > 0 && (
-          <div className="flex items-center space-x-2">
-            <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">{vocabulario.vinculo}/{vocabulario.aluno}:</label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-[var(--texto-fraco)]">
+            {vocabulario.vinculo}
             <select
               value={matriculaSelecionada ? matriculaSelecionada.id : ''}
               onChange={(e) => onSelectMatricula(Number(e.target.value))}
-              className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded-lg text-xs text-slate-800 dark:text-white focus:outline-emerald-500"
+              className="campo w-auto py-1.5 text-xs"
             >
               {matriculas.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -42,114 +38,99 @@ export default function TabDocumentos({
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         )}
-      </div>
+      </header>
 
       {matriculaSelecionada && (
-        <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-xl p-4 flex flex-wrap justify-between items-center text-sm">
+        <div className="faixa-info flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
           <div>
-            <span className="text-emerald-800 dark:text-emerald-300 font-bold">{vocabulario.aluno}:</span>{' '}
-            <span className="text-slate-800 dark:text-white font-medium">{matriculaSelecionada.aluno.nome}</span>{' '}
-            <span className="text-xs text-slate-500 font-mono">({matriculaSelecionada.aluno.matricula})</span>
+            <span className="rotulo mr-2">{vocabulario.aluno}</span>
+            <span className="font-medium">{matriculaSelecionada.aluno.nome}</span>{' '}
+            <span className="font-mono text-xs text-[var(--texto-fraco)]">({matriculaSelecionada.aluno.matricula})</span>
           </div>
           <div>
-            <span className="text-emerald-800 dark:text-emerald-300 font-bold">{vocabulario.disciplina}:</span>{' '}
-            <span className="text-slate-800 dark:text-white font-medium">
+            <span className="rotulo mr-2">{vocabulario.disciplina}</span>
+            <span className="font-medium">
               {matriculaSelecionada.disciplina.codigo} — {matriculaSelecionada.disciplina.nome}
             </span>
           </div>
         </div>
       )}
 
-      {/* Formulário de Upload */}
       {matriculaSelecionada && (
-        <form
-          onSubmit={onSubmitUpload}
-          className="bg-white dark:bg-slate-900 p-6 rounded-xl shadow space-y-4 border border-slate-100 dark:border-slate-800"
-        >
-          <h3 className="text-lg font-bold text-slate-700 dark:text-slate-200">
-            Enviar Novo {vocabulario.documento} para o {vocabulario.aluno}
+        <form onSubmit={onSubmitUpload} className="cartao space-y-4 p-6">
+          <h3 className="text-sm font-bold text-[var(--texto-forte)]">
+            Enviar novo {vocabulario.documento.toLowerCase()} ao {vocabulario.aluno.toLowerCase()}
           </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Título do Documento
-              </label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <label className="block">
+              <span className="rotulo mb-1 block">Título do documento</span>
               <input
                 type="text"
-                placeholder="Ex: Plano Adaptado - Semana 1"
+                placeholder="Ex: Plano adaptado — semana 1"
                 value={uploadForm.titulo}
                 onChange={(e) => setUploadForm({ ...uploadForm, titulo: e.target.value })}
-                className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm w-full text-slate-800 dark:text-white focus:outline-emerald-500"
+                className="campo"
                 required
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Tipo de Material
-              </label>
+            <label className="block">
+              <span className="rotulo mb-1 block">Tipo de material</span>
               <select
                 value={uploadForm.tipo}
                 onChange={(e) => setUploadForm({ ...uploadForm, tipo: e.target.value })}
-                className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm w-full text-slate-800 dark:text-white focus:outline-emerald-500"
+                className="campo"
               >
-                <option value="PLANO_DE_AULA">Plano de Aula Adaptado</option>
-                <option value="ATIVIDADE">Atividade Adaptada</option>
-                <option value="LAUDO_MEDICO">Laudo Médico</option>
-                <option value="OUTROS">Outros Documentos</option>
+                <option value="PLANO_DE_AULA">Plano de aula adaptado</option>
+                <option value="ATIVIDADE">Atividade adaptada</option>
+                <option value="LAUDO_MEDICO">Laudo médico</option>
+                <option value="OUTROS">Outros documentos</option>
               </select>
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                Arquivo Físico (PDF, Imagem, etc.)
-              </label>
+            <label className="block">
+              <span className="rotulo mb-1 block">Arquivo (PDF, imagem)</span>
               <input
                 id="inputFileProfessor"
                 type="file"
                 onChange={(e) => setUploadForm({ ...uploadForm, arquivo: e.target.files[0] })}
-                className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 rounded-lg text-xs w-full text-slate-800 dark:text-white file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-emerald-600 file:text-white hover:file:bg-emerald-700"
+                className="campo text-xs file:mr-2 file:rounded-md file:border-0 file:bg-[var(--acento)] file:px-2 file:py-1 file:text-xs file:text-white"
                 required
               />
-            </div>
+            </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={uploading}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-lg font-semibold text-sm transition shadow disabled:opacity-50"
-          >
-            {uploading ? 'Enviando Arquivo...' : 'Anexar Documento'}
+          <button type="submit" disabled={uploading} className="btn-primario">
+            {uploading ? 'Enviando arquivo...' : 'Anexar documento'}
           </button>
         </form>
       )}
 
-      {/* Listas Divididas (Aluno vs Professor) */}
       {loadingDocs ? (
-        <p className="text-center py-6 text-slate-400 animate-pulse">Carregando anexos do {vocabulario.vinculo.toLowerCase()}...</p>
+        <p className="animate-pulse py-6 text-center text-sm text-[var(--texto-fraco)]">
+          Carregando anexos do {vocabulario.vinculo.toLowerCase()}...
+        </p>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* 1. DOCUMENTOS ENVIADOS PELO ALUNO */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ListaDocumentos
             variante="painel"
             cor="blue"
             titulo={`Enviados pelo ${vocabulario.aluno}`}
-            legenda="Laudos e Entregas"
+            legenda="Laudos e entregas"
             vazioTexto={`Nenhum anexo enviado pelo ${vocabulario.aluno.toLowerCase()}.`}
             documentos={documentosMatricula.enviados_pelo_aluno}
             onDownload={onDownload}
             perfil="PROFESSOR"
           />
 
-          {/* 2. DOCUMENTOS ENVIADOS PELO PROFESSOR */}
           <ListaDocumentos
             variante="painel"
             cor="emerald"
-            titulo="Enviados por Você"
-            legenda="Planos e Materiais"
+            titulo="Enviados por você"
+            legenda="Planos e materiais"
             vazioTexto={`Você ainda não anexou materiais para este vínculo de ${vocabulario.aluno.toLowerCase()}.`}
             documentos={documentosMatricula.enviados_pelo_professor}
             onDownload={onDownload}

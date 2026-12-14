@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import useTheme from '../hooks/useTheme';
-import ThemeToggle from '../components/ThemeToggle';
+import AppShell from '../components/layout/AppShell';
 import { baixarDocumento } from '../utils/documentos';
 import { encerrarSessao } from '../utils/sessao';
 import TabVisaoGeral from '../components/aluno/TabVisaoGeral';
@@ -14,7 +13,7 @@ import { usePlugin } from '../contexts/PluginContext';
 // handlers de negócio. A renderização foi decomposta nas abas de components/aluno.
 export default function DashboardAluno() {
   const navigate = useNavigate();
-  const { classes, vocabulario, flags, plural } = usePlugin();
+  const { vocabulario, flags, plural } = usePlugin();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Dados do usuário logado
@@ -33,7 +32,6 @@ export default function DashboardAluno() {
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [erro, setErro] = useState('');
-  const { isDarkMode, setTheme } = useTheme();
 
   // Preferências de aprendizagem por matrícula (texto em edição no formulário)
   const [preferencias, setPreferencias] = useState({});
@@ -115,11 +113,14 @@ export default function DashboardAluno() {
       });
   }, []);
 
+  // A dependência é o id (e não o objeto) para a busca rodar na troca de vínculo
+  const matriculaSelecionadaId = matriculaSelecionada ? matriculaSelecionada.id : null;
+
   useEffect(() => {
-    if (matriculaSelecionada) {
-      carregarDocumentosDaMatricula(matriculaSelecionada.id);
+    if (matriculaSelecionadaId) {
+      carregarDocumentosDaMatricula(matriculaSelecionadaId);
     }
-  }, [matriculaSelecionada, carregarDocumentosDaMatricula]);
+  }, [matriculaSelecionadaId, carregarDocumentosDaMatricula]);
 
   // 3. UPLOAD DE DOCUMENTO PARA O PROFESSOR (POST /documentos/upload/{matricula_id})
   const handleUploadDocumento = async (e) => {
@@ -201,96 +202,69 @@ export default function DashboardAluno() {
   };
 
   // 6. Seleção e navegação (setLoadingDocs(true) aqui: é handler, não efeito)
+  // Quando a matrícula escolhida já é a selecionada, o efeito acima não roda:
+  // a busca é feita aqui, senão o spinner de documentos ficaria para sempre.
+  const selecionarMatricula = (m) => {
+    setLoadingDocs(true);
+    setMatriculaSelecionada(m);
+    if (m.id === matriculaSelecionadaId) {
+      carregarDocumentosDaMatricula(m.id);
+    }
+  };
+
   const selecionarMatriculaPorId = (matriculaId) => {
     const sel = matriculas.find((m) => m.id === matriculaId);
-    setLoadingDocs(true);
-    setMatriculaSelecionada(sel);
+    if (sel) selecionarMatricula(sel);
   };
 
   const verDocumentosDaMatricula = (m) => {
-    setLoadingDocs(true);
-    setMatriculaSelecionada(m);
+    selecionarMatricula(m);
     setActiveTab('documentos');
   };
 
   // Classes literais completas (o Tailwind não gera classes a partir de template dinâmico)
   const abas = [
-    { id: 'overview', label: 'Visão Geral', ativo: classes.bordaAtiva },
-    { id: 'documentos', label: `${plural(vocabulario.documento)} & Atividades`, ativo: 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400' },
+    { id: 'overview', label: 'Visão geral' },
+    { id: 'documentos', label: `${plural(vocabulario.documento)} e atividades` },
     ...(flags.preferencias_editaveis_pelo_aluno
-      ? [{ id: 'preferencias', label: 'Minhas Preferências de Aprendizagem', ativo: 'border-violet-600 text-violet-600 dark:border-violet-400 dark:text-violet-400' }]
+      ? [{ id: 'preferencias', label: 'Minhas preferências' }]
       : []),
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 flex flex-col transition-colors duration-300">
-      {/* Header */}
-      <header className={`${classes.header} text-white px-6 py-4 flex justify-between items-center shadow-md border-b border-slate-800`}>
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold">SAEI — Painel do {vocabulario.aluno}</h1>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${classes.badgeNivel}`}>
-              {vocabulario.nivel}
-            </span>
-          </div>
-          <p className={`text-xs ${classes.headerSubtitulo}`}>
-            {usuario ? `${vocabulario.aluno}: ${usuario.nome}` : 'Minha jornada de aprendizagem inclusiva'}
+    <AppShell
+      titulo={`Painel do ${vocabulario.aluno}`}
+      subtitulo="Minha jornada de aprendizagem"
+      usuario={usuario}
+      abas={abas}
+      activeTab={activeTab}
+      onTab={setActiveTab}
+      onLogout={handleLogout}
+    >
+      {loading && (
+        <div className="cartao p-8 text-center">
+          <p className="animate-pulse text-sm font-medium text-[var(--texto-fraco)]">
+            Buscando seus {plural(vocabulario.disciplina).toLowerCase()} no servidor...
           </p>
         </div>
-        <div className="flex items-center space-x-3">
-          {/* Seletor de Tema Sol e Lua */}
-          <ThemeToggle isDarkMode={isDarkMode} setTheme={setTheme} variant="dashboard" />
-          <button
-            onClick={handleLogout}
-            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow"
-          >
-            Sair
-          </button>
+      )}
+
+      {erro && !loading && (
+        <div className="mb-6 rounded-[var(--raio-card)] border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          {erro}
         </div>
-      </header>
+      )}
 
-      {/* Abas */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 pt-4 transition-colors">
-        <nav className="flex space-x-6 overflow-x-auto">
-          {abas.map((aba) => (
-            <button
-              key={aba.id}
-              onClick={() => setActiveTab(aba.id)}
-              className={`pb-3 font-semibold text-sm border-b-2 transition whitespace-nowrap ${
-                activeTab === aba.id
-                  ? aba.ativo
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              {aba.label}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
-        {loading && (
-          <div className="bg-white dark:bg-slate-900 rounded-xl p-8 text-center text-slate-500 dark:text-slate-400 shadow">
-            <p className="animate-pulse font-medium">Buscando seus {plural(vocabulario.disciplina).toLowerCase()} no servidor...</p>
-          </div>
-        )}
-
-        {erro && !loading && (
-          <div className="mb-6 rounded-lg bg-red-50 dark:bg-red-950/50 p-4 text-sm text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900">
-            {erro}
-          </div>
-        )}
-
-        {!loading && matriculas.length === 0 && !erro && (
-          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-10 text-center">
-            <p className="text-lg font-bold text-slate-700 dark:text-slate-200">
-              Você ainda não possui vínculo com {vocabulario.disciplina.toLowerCase()}
-            </p>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-              Assim que a {vocabulario.coordenador.toLowerCase()} registrar seu {vocabulario.vinculo.toLowerCase()}, seus {plural(vocabulario.disciplina).toLowerCase()} e {plural(vocabulario.documento).toLowerCase()} aparecem aqui.
-            </p>
-          </div>
-        )}
+      {!loading && matriculas.length === 0 && !erro && (
+        <div className="cartao border-dashed p-10 text-center">
+          <p className="titulo-secao text-lg">
+            Você ainda não possui vínculo com {vocabulario.disciplina.toLowerCase()}
+          </p>
+          <p className="subtitulo mt-2">
+            Assim que a {vocabulario.coordenador.toLowerCase()} registrar seu {vocabulario.vinculo.toLowerCase()}, seus {plural(vocabulario.disciplina).toLowerCase()} e {plural(vocabulario.documento).toLowerCase()} aparecem aqui.
+          </p>
+        </div>
+      )}
 
         {/* 1. ABA VISÃO GERAL */}
         {!loading && matriculas.length > 0 && activeTab === 'overview' && (
@@ -326,7 +300,6 @@ export default function DashboardAluno() {
             somenteLeitura={!flags.preferencias_editaveis_pelo_aluno}
           />
         )}
-      </main>
-    </div>
+    </AppShell>
   );
 }

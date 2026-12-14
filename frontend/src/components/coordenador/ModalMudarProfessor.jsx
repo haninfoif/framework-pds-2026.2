@@ -4,21 +4,23 @@ import { usePlugin } from '../../contexts/PluginContext';
 export default function ModalMudarProfessor({ matricula, professores, novoEmail, setNovoEmail, onSubmit, onCancelar }) {
   const { vocabulario } = usePlugin();
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-white">Alterar {vocabulario.professor} Responsável</h3>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          {vocabulario.aluno}: <strong>{matricula.aluno.nome}</strong> ({matricula.disciplina.codigo})
-        </p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="cartao w-full max-w-md space-y-4 p-6">
+        <div>
+          <h3 className="titulo-secao text-lg">Alterar {vocabulario.professor} responsável</h3>
+          <p className="subtitulo mt-1">
+            {vocabulario.aluno}: <strong className="text-[var(--texto-forte)]">{matricula.aluno.nome}</strong> ({matricula.disciplina.codigo})
+          </p>
+        </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Novo {vocabulario.professor}</label>
+          <label className="block">
+            <span className="rotulo mb-1 block">Novo {vocabulario.professor}</span>
             <select
               required
               value={novoEmail}
               onChange={(e) => setNovoEmail(e.target.value)}
-              className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 rounded-lg text-sm w-full text-slate-800 dark:text-white focus:outline-blue-500"
+              className="campo"
             >
               <option value="">Selecione</option>
               {professores.map((p, idx) => (
@@ -27,20 +29,13 @@ export default function ModalMudarProfessor({ matricula, professores, novoEmail,
                 </option>
               ))}
             </select>
-          </div>
+          </label>
 
-          <div className="flex justify-end space-x-2">
-            <button
-              type="button"
-              onClick={onCancelar}
-              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
-            >
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onCancelar} className="btn-contorno">
               Cancelar
             </button>
-            <button
-              type="submit"
-              className="px-4 py-2 text-sm bg-blue-600 dark:bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
-            >
+            <button type="submit" className="btn-primario">
               Confirmar
             </button>
           </div>

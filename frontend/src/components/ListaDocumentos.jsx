@@ -7,32 +7,32 @@ import PerfilRemetente from './PerfilRemetente';
 
 const CORES = {
   blue: {
-    ponto: 'bg-blue-500',
-    badge: 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300',
-    download: 'bg-blue-600 hover:bg-blue-700',
+    ponto: 'bg-[var(--acento)]',
+    badge: 'bg-[var(--acento-suave)] text-[var(--acento-forte)] border border-[var(--acento-borda)]',
+    download: 'bg-[var(--acento)] hover:opacity-90',
   },
   emerald: {
     ponto: 'bg-emerald-500',
-    badge: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
-    download: 'bg-emerald-600 hover:bg-emerald-700',
+    badge: 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-900',
+    download: 'bg-[var(--acento)] hover:opacity-90',
   },
 };
 
 const VARIANTES = {
   // Modal da coordenação (DashboardCoordenador)
   modal: {
-    container: 'bg-slate-50 dark:bg-slate-800/40 rounded-xl p-4 border border-slate-200 dark:border-slate-800 space-y-3',
-    cabecalho: 'flex items-center justify-between border-b pb-2 dark:border-slate-700',
-    titulo: 'font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2',
-    legenda: 'text-[11px] text-slate-400',
-    vazio: 'text-xs text-slate-400 py-6 text-center',
+    container: 'rounded-[var(--raio-card)] border border-[var(--borda)] bg-[var(--superficie-2)] p-4 space-y-3',
+    cabecalho: 'flex items-center justify-between border-b border-[var(--borda)] pb-2',
+    titulo: 'flex items-center gap-2 text-sm font-bold text-[var(--texto-forte)]',
+    legenda: 'text-[11px] text-[var(--texto-fraco)]',
+    vazio: 'py-6 text-center text-xs text-[var(--texto-fraco)]',
     lista: 'space-y-2.5 max-h-72 overflow-y-auto pr-1',
-    card: 'flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm',
-    tituloDocumento: 'font-semibold text-slate-800 dark:text-white text-xs',
+    card: 'flex items-center justify-between gap-3 rounded-[var(--raio-bloco)] border border-[var(--borda)] bg-[var(--superficie)] p-3',
+    tituloDocumento: 'text-xs font-semibold text-[var(--texto-forte)]',
     badge: 'inline-block text-[10px] px-1.5 py-0.5 rounded font-mono mt-1',
     acoes: 'flex items-center space-x-1.5',
     ia: 'text-[11px] px-2.5 py-1.5',
-    downloadBase: 'flex items-center gap-1 text-[11px] text-white px-2.5 py-1.5 rounded-md font-semibold transition shadow-sm',
+    downloadBase: 'flex items-center gap-1 rounded-[var(--raio-controle)] px-2.5 py-1.5 text-[11px] font-semibold text-white transition',
     downloadIcone: 'w-3.5 h-3.5',
     downloadTitulo: 'Baixar em PDF',
     excluir:
@@ -42,22 +42,22 @@ const VARIANTES = {
   },
   // Painel de aba do professor (DashboardProfessor)
   painel: {
-    container: 'bg-white dark:bg-slate-900 rounded-xl shadow border border-slate-100 dark:border-slate-800 p-5 space-y-4',
-    cabecalho: 'flex items-center justify-between border-b pb-3 dark:border-slate-800',
-    titulo: 'font-bold text-slate-800 dark:text-white flex items-center gap-2',
-    legenda: 'text-xs text-slate-400',
-    vazio: 'text-sm text-slate-400 py-4 text-center',
+    container: 'cartao p-5 space-y-4',
+    cabecalho: 'flex items-center justify-between border-b border-[var(--borda)] pb-3',
+    titulo: 'flex items-center gap-2 font-bold text-[var(--texto-forte)]',
+    legenda: 'text-xs text-[var(--texto-fraco)]',
+    vazio: 'py-4 text-center text-sm text-[var(--texto-fraco)]',
     lista: 'space-y-3',
-    card: 'flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50',
-    tituloDocumento: 'font-semibold text-slate-800 dark:text-white text-sm',
+    card: 'flex items-center justify-between gap-3 rounded-[var(--raio-bloco)] border border-[var(--borda)] bg-[var(--superficie-2)] p-3',
+    tituloDocumento: 'text-sm font-semibold text-[var(--texto-forte)]',
     badge: 'inline-block text-xs px-2 py-0.5 rounded font-mono mt-1',
     acoes: 'flex items-center space-x-2',
     ia: 'text-xs px-3 py-1.5',
-    downloadBase: 'flex items-center gap-1.5 text-xs text-white px-3 py-1.5 rounded-md font-semibold transition shadow-sm',
+    downloadBase: 'flex items-center gap-1.5 rounded-[var(--raio-controle)] px-3 py-1.5 text-xs font-semibold text-white transition',
     downloadIcone: 'w-4 h-4',
     downloadTitulo: 'Baixar Arquivo',
     excluir:
-      'flex items-center justify-center p-1.5 rounded-md text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50 transition border border-transparent hover:border-red-200 dark:hover:border-red-900',
+      'flex items-center justify-center rounded-[var(--raio-controle)] border border-transparent p-1.5 text-red-500 transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/50',
     excluirIcone: 'w-4 h-4',
     excluirTitulo: 'Excluir Documento',
   },
@@ -93,7 +93,7 @@ export default function ListaDocumentos({
         <div className={v.lista}>
           {documentos.map((doc) => (
             <div key={doc.id} className={v.card}>
-              <div className="pr-2">
+              <div className="min-w-0 flex-1 pr-2 leading-snug">
                 <p className={v.tituloDocumento}>{doc.titulo}</p>
                 <span className={`${v.badge} ${c.badge}`}>{doc.tipo}</span>
                 {doc.remetente && (

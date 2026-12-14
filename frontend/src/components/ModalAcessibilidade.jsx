@@ -98,96 +98,77 @@ export default function ModalAcessibilidade({ documento, onFechar }) {
 
   if (!documento) return null;
 
-  const chipModo =
-    'rounded-lg px-3 py-1.5 text-[11px] font-semibold transition border';
-  const chipAtivo =
-    'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300';
-  const chipInativo =
-    'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800';
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm transition-colors"
+      className="modal-fundo"
       onClick={onFechar}
       role="dialog"
       aria-modal="true"
       aria-label="Termômetro de Acessibilidade DUA"
     >
-      <div
-        className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-100 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="modal-caixa max-w-3xl" onClick={(e) => e.stopPropagation()}>
         {/* Cabeçalho */}
-        <div className="border-b border-slate-100 bg-gradient-to-r from-sky-500/10 via-indigo-500/5 to-transparent p-5 dark:border-slate-800">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="flex items-center gap-2 text-lg font-bold text-slate-800 dark:text-white">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-r from-sky-500 to-indigo-600 text-sm text-white shadow">
-                  🌡️
-                </span>
-                Termômetro de Acessibilidade (DUA)
-              </h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Documento:{' '}
-                <strong className="text-slate-700 dark:text-slate-200">{documento.titulo}</strong>{' '}
-                <span className="ml-1 rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-                  {documento.tipo}
-                </span>
+        <div className="modal-cabecalho flex-col gap-3">
+          <div className="flex w-full items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h3 className="modal-titulo">Termômetro de Acessibilidade (DUA)</h3>
+              <p className="modal-meta">
+                Documento: <strong className="font-semibold">{documento.titulo}</strong>{' '}
+                <span className="chip-codigo ml-1">{documento.tipo}</span>
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Nota de 0 a 100 da acessibilidade do material, com base no Desenho Universal para a Aprendizagem.
+              <p className="modal-nota">
+                Nota de 0 a 100 da acessibilidade do material, com base no Desenho Universal para a
+                Aprendizagem.
               </p>
             </div>
-            <button
-              onClick={onFechar}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-              title="Fechar"
-            >
+            <button onClick={onFechar} className="modal-fechar" title="Fechar">
               ✕
             </button>
           </div>
 
           {/* Seletor de modo de análise */}
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <button
               onClick={() => usarModo('documento')}
-              className={`${chipModo} ${modo === 'documento' ? chipAtivo : chipInativo}`}
+              className="modal-chip"
+              aria-pressed={modo === 'documento'}
             >
-              📄 Analisar o PDF do documento
+              Analisar o PDF do documento
             </button>
             <button
               onClick={() => usarModo('texto')}
-              className={`${chipModo} ${modo === 'texto' ? chipAtivo : chipInativo}`}
+              className="modal-chip"
+              aria-pressed={modo === 'texto'}
             >
-              📝 Colar texto do material
+              Colar texto do material
             </button>
-            <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Exclusivo para professores e coordenadores
+            <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide opacity-60">
+              Professores e coordenadores
             </span>
           </div>
         </div>
 
-        <div className="space-y-5 p-6">
+        <div className="modal-corpo">
           {/* CARREGANDO */}
           {modo === 'documento' && carregando && (
             <div className="space-y-6 py-4">
               <div className="flex flex-col items-center justify-center text-center">
-                <div className="mb-3 h-11 w-11 animate-spin rounded-full border-4 border-sky-200 border-t-sky-600"></div>
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                <div className="mb-3 h-11 w-11 animate-spin rounded-full border-4 border-[var(--acento-borda)] border-t-[var(--acento)]"></div>
+                <p className="text-sm font-bold text-[var(--texto-forte)]">
                   Lendo o material e medindo a acessibilidade...
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="subtitulo mt-1 max-w-md">
                   A IA está aplicando as diretrizes do Desenho Universal para a Aprendizagem (DUA).
                 </p>
               </div>
 
               {/* Skeletons simulando gauge + feedback */}
               <div className="animate-pulse space-y-4 pt-2">
-                <div className="mx-auto h-28 w-64 rounded-full border border-slate-100 bg-slate-100/70 dark:border-slate-800 dark:bg-slate-800/40"></div>
-                <div className="space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30">
-                  <div className="h-4 w-44 rounded bg-slate-200 dark:bg-slate-700"></div>
-                  <div className="h-3 w-full rounded bg-slate-200 dark:bg-slate-700"></div>
-                  <div className="h-3 w-5/6 rounded bg-slate-200 dark:bg-slate-700"></div>
+                <div className="mx-auto h-28 w-64 rounded-t-full border border-[var(--borda)] bg-[var(--superficie-2)]"></div>
+                <div className="item-ia flex-col items-stretch gap-2.5">
+                  <div className="h-4 w-44 rounded bg-[var(--borda)]"></div>
+                  <div className="h-3 w-full rounded bg-[var(--borda)]"></div>
+                  <div className="h-3 w-5/6 rounded bg-[var(--borda)]"></div>
                 </div>
               </div>
             </div>
@@ -195,23 +176,15 @@ export default function ModalAcessibilidade({ documento, onFechar }) {
 
           {/* ERRO */}
           {!carregando && erro && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/50">
-              <p className="text-sm font-semibold text-red-700 dark:text-red-300">
-                Ops! Não foi possível gerar o termômetro
-              </p>
-              <p className="mt-1 text-sm text-red-600 dark:text-red-400">{erro}</p>
+            <div className="alerta-erro">
+              <p className="text-sm font-semibold">Ops! Não foi possível gerar o termômetro</p>
+              <p className="mt-1 text-sm">{erro}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  onClick={analisarNovamente}
-                  className="rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
-                >
+                <button onClick={analisarNovamente} className="btn-primario">
                   Tentar novamente
                 </button>
                 {modo === 'documento' && (
-                  <button
-                    onClick={() => usarModo('texto')}
-                    className="rounded-lg border border-red-300 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
-                  >
+                  <button onClick={() => usarModo('texto')} className="btn-contorno border-current">
                     Avaliar texto colado
                   </button>
                 )}
@@ -222,23 +195,17 @@ export default function ModalAcessibilidade({ documento, onFechar }) {
           {/* ENTRADA DE TEXTO (modo manual) */}
           {modo === 'texto' && !resultado && (
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Texto do material didático ou atividade
-              </label>
+              <label className="rotulo block">Texto do material didático ou atividade</label>
               <textarea
                 rows={7}
                 value={textoMaterial}
                 onChange={(e) => setTextoMaterial(e.target.value)}
                 disabled={carregando}
                 placeholder="Cole aqui o texto do seu plano de aula ou atividade para avaliar a acessibilidade geral..."
-                className="w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-800 transition focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="campo"
               />
-              <button
-                onClick={analisarTexto}
-                disabled={carregando}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
-              >
-                {carregando ? 'Analisando com IA...' : '🌡️ Analisar acessibilidade'}
+              <button onClick={analisarTexto} disabled={carregando} className="btn-primario w-full">
+                {carregando ? 'Analisando com IA...' : 'Analisar acessibilidade'}
               </button>
             </div>
           )}
@@ -248,17 +215,11 @@ export default function ModalAcessibilidade({ documento, onFechar }) {
             <div className="space-y-5">
               <TermometroAcessibilidade avaliacao={resultado} />
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <button
-                  onClick={analisarNovamente}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                >
+              <div className="modal-rodape">
+                <button onClick={analisarNovamente} className="btn-contorno">
                   {modo === 'documento' ? 'Analisar novamente' : 'Reavaliar texto'}
                 </button>
-                <button
-                  onClick={onFechar}
-                  className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white transition shadow hover:bg-indigo-700"
-                >
+                <button onClick={onFechar} className="btn-primario">
                   Concluir
                 </button>
               </div>

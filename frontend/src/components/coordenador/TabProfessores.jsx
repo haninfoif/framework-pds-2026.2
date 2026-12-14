@@ -5,27 +5,31 @@ export default function TabProfessores({ professores }) {
   const { vocabulario, plural } = usePlugin();
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{plural(vocabulario.professor)} Registrados</h2>
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow overflow-hidden border border-slate-100 dark:border-slate-800">
-        <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-          <thead className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b dark:border-slate-700">
+      <header>
+        <h2 className="titulo-secao">{plural(vocabulario.professor)} registrados</h2>
+        <p className="subtitulo mt-1">Contas com acesso ao acompanhamento de {plural(vocabulario.aluno).toLowerCase()}</p>
+      </header>
+
+      <div className="tabela">
+        <table>
+          <thead>
             <tr>
-              <th className="p-4">Nome</th>
-              <th className="p-4">E-mail Institucional</th>
+              <th>Nome</th>
+              <th>E-mail institucional</th>
             </tr>
           </thead>
-          <tbody className="divide-y dark:divide-slate-800">
+          <tbody>
             {professores.length === 0 ? (
               <tr>
-                <td colSpan="2" className="p-6 text-center text-slate-400">
+                <td colSpan="2" className="py-8 text-center text-[var(--texto-fraco)]">
                   Nenhum registro de {vocabulario.professor.toLowerCase()}.
                 </td>
               </tr>
             ) : (
-              professores.map((prof, idx) => (
-                <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                  <td className="p-4 font-bold text-slate-800 dark:text-white">{prof.nome}</td>
-                  <td className="p-4 font-mono text-slate-600 dark:text-slate-400">{prof.email}</td>
+              professores.map((prof) => (
+                <tr key={prof.email}>
+                  <td className="font-semibold text-[var(--texto-forte)]">{prof.nome}</td>
+                  <td className="font-mono text-xs text-[var(--texto-fraco)]">{prof.email}</td>
                 </tr>
               ))
             )}
