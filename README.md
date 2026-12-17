@@ -124,6 +124,42 @@ As chaves ficam no arquivo `.env` na raiz do projeto (ele é ignorado pelo Git, 
    - `GROQ_API_KEY_B` é a **chave reserva ("plano B")**: se a primária falhar na hora da requisição (chave inválida, cota estourada, instabilidade), o backend tenta a reserva automaticamente. O usuário só vê erro se **as duas** falharem. Se a primária estiver saudável, a reserva não é tocada.
    - `SAEI_PLUGIN` escolhe o plugin de nível de ensino ativo: `ENSINO_MEDIO` (padrão), `ENSINO_SUPERIOR` ou `ENSINO_INFANTIL`. O vocabulário, o título, o tema visual e as permissões do front mudam sem editar arquivos.
 
+## Front-end único e modular (3 instâncias em uma única pasta `frontend/`)
+
+Embora o projeto disponibilize **três instâncias distintas** (Ensino Médio, Ensino Superior e Educação Infantil), existe propositalmente **apenas um diretório `frontend/`** no repositório. Em vez de duplicar o código React três vezes, a interface foi construída de forma modular e orientada a metadados, seguindo o mesmo princípio de extensibilidade do backend:
+
+1. Ao iniciar, o `PluginProvider` (`frontend/src/contexts/PluginContext.jsx`) consulta o endpoint `GET /config/plugin` do backend.
+2. O backend devolve o **manifesto da instância ativa** (`slug`, `nome`, `tema`, `vocabulario` e `flags`).
+3. O front-end adapta automaticamente sua **aparência** (paleta de cores e badges via `frontend/src/contexts/pluginConfig.js`), seu **vocabulário** (título da aba, papéis, rótulos e plurais) e seu **comportamento** (quais ações de IA e abas ficam visíveis ou bloqueadas para cada perfil).
+
+### Comparativo das instâncias disponíveis
+
+| Variável `SAEI_PLUGIN` | Instância | Tema visual | Vocabulário principal | Comportamento adaptado no Front-end e Back-end |
+| :--- | :--- | :--- | :--- | :--- |
+| `ENSINO_MEDIO` | **Ensino Médio** | Azul (`blue`) | Aluno, Professor, Coordenação, Disciplina, Documento | Tutor exclusivo do aluno; aluno edita suas próprias preferências; busca focada em resumos/BNCC (exclui artigos/teses). |
+| `ENSINO_SUPERIOR` | **Ensino Superior** | Índigo (`indigo`) | Discente, Docente, Núcleo de Acessibilidade (NAI), Componente Curricular, Material Acadêmico | Tutor exclusivo do discente com linguagem acadêmica; discente edita preferências; busca focada em notas de aula/fundamentos (exclui sites escolares/ENEM). |
+| `ENSINO_INFANTIL` | **Educação Infantil** | Verde (`emerald`) | Criança, Educador, Coordenação Pedagógica, Campo de Experiência, Material Lúdico | **Tutor lúdico liberado para Educador e Coordenação** (mediador); **aba de preferências ocultada para a criança** (edição restrita à Coordenação/Educador); busca focada em vivências/brincadeiras (exclui ENEM/artigos). |
+
+### Como configurar e alternar entre as instâncias
+
+Por questões de segurança, o arquivo `.env` não vem versionado no repositório. Antes de subir o projeto pela primeira vez, crie o seu `.env` a partir do modelo `.env.example` e gere suas próprias chaves gratuitas da API da Groq:
+
+1. Na raiz do projeto, copie o arquivo de exemplo:
+   ```bash
+   cp .env.example .env
+   ```
+2. Gere sua chave (e, opcionalmente, uma segunda chave reserva) em [console.groq.com/keys](https://console.groq.com/keys), abra o `.env` criado e preencha os valores junto com a instância desejada:
+   ```bash
+   GROQ_API_KEY=gsk_sua_chave_primaria
+   GROQ_API_KEY_B=gsk_sua_chave_reserva
+   SAEI_PLUGIN=ENSINO_INFANTIL   # opções: ENSINO_MEDIO | ENSINO_SUPERIOR | ENSINO_INFANTIL
+   ```
+3. Suba ou recrie o container do backend para carregar as variáveis do `.env` (não é necessário alterar nenhum código nem refazer o build do front-end):
+   ```bash
+   docker compose up -d
+   ```
+4. Acesse `http://localhost:5173`. A cor da interface, o vocabulário, os prompts de IA, os filtros de busca e as permissões já estarão no novo nível de ensino.
+
 ## Executando o sistema
 
 Na raiz do projeto:
